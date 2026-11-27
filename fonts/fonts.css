@@ -1,0 +1,8 @@
+/* Pretendard Variable — 내부망/오프라인에서도 동작하도록 CDN 대신 직접 담아 둔다. */
+@font-face {
+  font-family: "Pretendard Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 45 920;
+  src: url("PretendardVariable.woff2") format("woff2-variations");
+}

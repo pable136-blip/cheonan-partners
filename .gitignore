@@ -1,0 +1,13 @@
+# 기업 데이터(백업·제출·엑셀 파일)는 절대 커밋하지 않는다 — 공개 저장소
+*.json
+*.csv
+*.xlsx
+참여기업관리_백업_*
+실적제출_*
+
+# 탐색기·편집기 부산물
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
