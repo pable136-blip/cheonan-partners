@@ -275,9 +275,10 @@ const LV_HINT = {pub:"홍보자료에 써도 되는 정보", int:"시 내부 업
 const ACT_TYPES = ["면담","현장방문","기업행사","기부·사회공헌","네트워킹","박람회 현장","수상·인증","기타"];
 const SOURCES = ["기업 제출","담당자 확인","면담 청취"];
 
-/* 기업 등록: 기본은 기업명·분야·참여 연도·주요 제품만. 나머지는 '더 입력하기'에 접어 둔다(more:true) */
+/* 기업 등록: 기본은 기업명·대표자명·분야·참여 연도·주요 제품·참가 박람회. 나머지는 '더 입력하기'에 접어 둔다(more:true) */
 const COMPANY_FIELDS = [
   {k:"name",label:"기업명",lv:"pub",req:true},
+  {k:"ceo",label:"대표자명",lv:"int"},
   {k:"field",label:"분야",lv:"pub",hint:"예: AI 영상분석, 스마트 모빌리티"},
   {k:"joinedYear",label:"참여 연도",type:"number",lv:"int",hint:"박람회에 처음 함께한 해, 예: 2025"},
   {k:"products",label:"주요 제품·서비스",type:"textarea",lv:"pub",wide:true},
@@ -285,7 +286,6 @@ const COMPANY_FIELDS = [
   {k:"contactName",label:"실무 담당자",lv:"sec",more:true},
   {k:"contactPhone",label:"담당자 연락처",type:"tel",lv:"sec",more:true},
   {k:"contactEmail",label:"담당자 이메일",type:"email",lv:"sec",more:true},
-  {k:"ceo",label:"대표자",lv:"int",more:true},
   {k:"address",label:"소재지",lv:"int",more:true},
   {k:"website",label:"홈페이지",type:"url",lv:"pub",more:true},
   {k:"employeesBase",label:"참여 당시 직원 수(명)",type:"number",lv:"int",more:true,hint:"고용 증가를 비교하는 기준값"},
