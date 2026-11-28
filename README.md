@@ -93,3 +93,13 @@ fonts/          Pretendard 가변 폰트(내부망에서도 쓰도록 직접 포
 ```
 
 폴더째 복사하면 인터넷 없이도 동작합니다. 자동 수신을 쓸 때만 Google 접속이 필요합니다.
+
+## 표지 글꼴
+
+홈 표지의 「SINCE 2025」(DM Serif Display)와 제목(고운바탕 Bold)은 **표지 문구에 쓰인 글자만 담은 작은 글꼴 파일**
+(`fonts/*-cover.woff2`, 각 5KB 안팎)로 넣어 인터넷이 없어도 보입니다. 표지 제목 문구를 바꾸면 새 글자가 빠져
+기본 글꼴로 보일 수 있으니, 아래 주소의 `text=` 뒤에 새 문구를 넣어 받은 woff2 파일로 교체하세요.
+
+```
+https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&text=새 제목 문구
+```
