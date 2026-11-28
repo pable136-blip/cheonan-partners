@@ -304,9 +304,10 @@ const EXPO_FIELDS = [
   {k:"budget",label:"지원 예산(백만원)",type:"number",lv:"int"},
   {k:"companyIds",label:"참가 기업",type:"companies",wide:true},
   {k:"meetings",label:"현장 상담 건수",type:"number"},
+  {k:"consultAmount",label:"상담액(백만원)",type:"number",lv:"int",hint:"상담에서 논의된 금액 규모(계약 전)"},
   {k:"mous",label:"현장 MOU 건수",type:"number"},
   {k:"onsiteContracts",label:"현장 계약 건수",type:"number"},
-  {k:"pipelineAmount",label:"상담·계약 추진액(백만원)",type:"number",lv:"int"},
+  {k:"contractAmount",label:"계약액(백만원)",type:"number",lv:"int",hint:"실제로 체결한 계약 금액"},
   {k:"memo",label:"결과 메모",type:"textarea",wide:true}
 ];
 const ACT_FIELDS = [
@@ -410,7 +411,7 @@ function showSetup(){
     if(a.length<8){err.textContent="8자 이상으로 정해 주세요.";return}if(a!==b){err.textContent="두 암호가 다릅니다.";return}
     SALT=crypto.getRandomValues(new Uint8Array(16));KEY=await deriveKey(a,SALT);DB=DB||emptyDB();await persist();start()};
 }
-function migrate(d){d.settings=d.settings||{};d.companies=d.companies||[];d.expos=d.expos||[];d.reports=d.reports||[];d.activities=d.activities||[];d.pending=d.pending||[];return d}
+function migrate(d){d.settings=d.settings||{};d.companies=d.companies||[];d.expos=d.expos||[];d.reports=d.reports||[];d.activities=d.activities||[];d.pending=d.pending||[];d.expos.forEach(e=>{if(e.pipelineAmount!==undefined){if(e.consultAmount===undefined||e.consultAmount==="")e.consultAmount=e.pipelineAmount;delete e.pipelineAmount}});return d}
 function start(){document.getElementById("lockRoot").innerHTML="";document.getElementById("lockBtn").hidden=!KEY;setSave(KEY?"🔐 암호화 저장됨":"저장됨(암호 미설정)");render();armIdle();inboxStart()}
 function armIdle(){if(!KEY)return;const reset=()=>{clearTimeout(idleTimer);idleTimer=setTimeout(lockNow,30*60*1000)};["click","keydown","mousemove"].forEach(ev=>document.addEventListener(ev,reset,{passive:true}));reset()}
 async function lockNow(){if(!KEY)return;clearTimeout(saveTimer);clearInterval(inboxTimer);inboxTimer=null;setInbox("");await persist();DB=null;KEY=null;SALT=null;reveal.clear();document.getElementById("app").innerHTML="";closeModal();boot()}
@@ -611,8 +612,8 @@ function viewExpos(){
     <div class="small muted" style="margin:4px 0 10px">${h(e.start||"")}${e.end?" ~ "+h(e.end):""} · ${h(e.city||"")} ${e.booth?"· "+h(e.booth):""} ${e.budget?"· 예산 "+fmt(e.budget)+"백만원":""}</div>
     <div>${ids.length?ids.map(id=>`<span class="chip blue">${h(cname(id))}</span>`).join(""):`<span class="muted small">참가 기업을 연결하세요</span>`}</div>
     <div class="kpis" style="margin:14px 0 0">
-      <div class="kpi"><div class="l">현장 상담</div><div class="v">${fmt(e.meetings)}<small>건</small></div></div>
-      <div class="kpi"><div class="l">현장 MOU·계약</div><div class="v">${fmt(e.mous)}<small>/</small>${fmt(e.onsiteContracts)}</div><div class="s">추진액 ${fmt(e.pipelineAmount)}백만원</div></div>
+      <div class="kpi"><div class="l">현장 상담</div><div class="v">${fmt(e.meetings)}<small>건</small></div><div class="s">상담액 ${fmt(e.consultAmount)}백만원</div></div>
+      <div class="kpi"><div class="l">현장 계약</div><div class="v">${fmt(e.onsiteContracts)}<small>건</small></div><div class="s">계약액 ${fmt(e.contractAmount)}백만원 · MOU ${fmt(e.mous)}건</div></div>
       <div class="kpi"><div class="l">참가기업 이후 계약</div><div class="v">${fmt(s.contracts)}<small>건</small></div><div class="s">${fmt(s.contractAmount)}백만원 (박람회 분기~)</div></div>
       <div class="kpi"><div class="l">참가기업 이후 신규고용</div><div class="v">${fmt(s.newHires)}<small>명</small></div><div class="s">분기 실적 합계</div></div>
     </div>${e.memo?`<p class="small" style="white-space:pre-wrap;margin:12px 0 0">${h(e.memo)}</p>`:""}</div>`}).join("")||`<div class="card empty">박람회를 추가하세요</div>`}`;
@@ -974,7 +975,7 @@ function publicSummary(){
   <h1>해외 AI·스마트시티 박람회 참여기업 성과 요약</h1><p class="m">${h(DB.settings.dept||"천안시")} · ${today()} 기준 · 기업 보고 자료 집계</p>
   <h2>전체 성과 (참여기업 ${DB.companies.filter(c=>c.status!=="종료").length}곳)</h2>
   <table><tr><th>계약</th><th>계약 금액</th><th>해외 계약</th><th>MOU·협약</th><th>신규 고용</th></tr><tr><td class="n">${fmt(all.contracts)}건</td><td class="n">${fmt(all.contractAmount)}백만원</td><td class="n">${fmt(all.overseasContracts)}건</td><td class="n">${fmt(all.mous)}건</td><td class="n">${fmt(all.newHires)}명</td></tr></table>
-  <h2>박람회 참가</h2><table><tr><th>박람회</th><th>기간</th><th>개최지</th><th>참가 기업 수</th><th>현장 상담</th><th>MOU</th></tr>${[...DB.expos].sort((a,b)=>(a.start||"").localeCompare(b.start||"")).map(e=>`<tr><td>${h(e.name)}</td><td>${h(e.start||"")}${e.end?"~"+h(e.end):""}</td><td>${h(e.city||"")}</td><td class="n">${(e.companyIds||[]).length}곳</td><td class="n">${fmt(e.meetings)}건</td><td class="n">${fmt(e.mous)}건</td></tr>`).join("")}</table>
+  <h2>박람회 참가</h2><table><tr><th>박람회</th><th>기간</th><th>개최지</th><th>참가 기업 수</th><th>현장 상담</th><th>현장 계약</th><th>MOU</th></tr>${[...DB.expos].sort((a,b)=>(a.start||"").localeCompare(b.start||"")).map(e=>`<tr><td>${h(e.name)}</td><td>${h(e.start||"")}${e.end?"~"+h(e.end):""}</td><td>${h(e.city||"")}</td><td class="n">${(e.companyIds||[]).length}곳</td><td class="n">${fmt(e.meetings)}건</td><td class="n">${fmt(e.onsiteContracts)}건</td><td class="n">${fmt(e.mous)}건</td></tr>`).join("")}</table>
   ${pub.length?`<h2>기업별 성과 (공개 동의 기업)</h2><table><tr><th>기업</th><th>분야</th><th>주요 제품·서비스</th><th>계약</th><th>신규 고용</th></tr>${pub.map(c=>{const s=sumReports(DB.reports.filter(r=>r.companyId===c.id));return `<tr><td>${h(c.name)}</td><td>${h(c.field||"")}</td><td>${h(c.products||"")}</td><td class="n">${fmt(s.contracts)}건</td><td class="n">${fmt(s.newHires)}명</td></tr>`}).join("")}</table>`:""}
   ${donations.length?`<h2>지역사회 공헌</h2><p>참여기업 기부·사회공헌 ${donations.length}건${donations.some(d=>d.amount)?`, 총 ${fmt(donations.reduce((s,d)=>s+num(d.amount),0))}만원`:""}</p>`:""}
   ${pubActs.length?`<h2>주요 활동 (공개 기록)</h2><ul>${pubActs.slice(0,15).map(a=>`<li>${h(a.date)} [${h(a.type)}] ${h(a.title)}</li>`).join("")}</ul>`:""}
