@@ -196,7 +196,7 @@ tr.click:hover td{background:#FAF9FF}
 /* 홈(소개) 화면: 리포트 표지 */
 .hero{max-width:1120px;margin:6px auto 0}
 .cover{position:relative;background:#fff;border:1px solid var(--line);border-radius:28px;overflow:hidden;min-height:430px;box-shadow:0 20px 50px rgba(84,68,214,.08)}
-.cover-text{position:relative;z-index:2;padding:46px 0 96px 52px;max-width:640px}
+.cover-text{position:relative;z-index:2;padding:46px 0 96px 52px;max-width:600px}
 .quote{font-family:Georgia,serif;font-size:64px;line-height:.6;font-weight:700;color:var(--ink);height:30px}
 .year{margin:6px 0 0;font-size:76px;line-height:1;font-weight:900;letter-spacing:-.04em;color:var(--violet)}
 .hero-title{margin:12px 0 0;font-size:42px;line-height:1.22;font-weight:800;letter-spacing:-.045em;color:var(--ink)}
@@ -205,13 +205,17 @@ tr.click:hover td{background:#FAF9FF}
 .hero-desc b{color:var(--violet-dark);font-weight:700}
 .shapes{position:absolute;inset:0;z-index:1;pointer-events:none}
 .shapes i{position:absolute;border-radius:16px;mix-blend-mode:multiply}
-.shapes .a{right:150px;top:34px;width:180px;height:200px;background:rgba(255,138,214,.45)}
-.shapes .b{right:80px;top:110px;width:220px;height:190px;background:rgba(79,195,247,.8)}
-.shapes .c{right:150px;top:190px;width:110px;height:120px;background:rgba(110,92,240,.85)}
-.shapes .d{right:250px;top:245px;width:110px;height:140px;background:rgba(255,138,214,.4)}
-.shapes .e{right:390px;top:120px;width:44px;height:44px;border-radius:10px;background:rgba(183,170,248,.9)}
-.shapes .f{right:44px;top:330px;width:46px;height:46px;border-radius:10px;background:rgba(110,92,240,.8)}
-.shapes .g{right:190px;top:350px;width:38px;height:38px;border-radius:9px;background:rgba(183,170,248,.6)}
+.shapes .a{right:400px;top:36px;width:150px;height:170px;background:rgba(255,138,214,.45)}
+.shapes .b{right:24px;top:214px;width:210px;height:170px;background:rgba(79,195,247,.75)}
+.shapes .c{right:404px;top:250px;width:96px;height:96px;background:rgba(110,92,240,.85)}
+.shapes .d{right:30px;top:40px;width:120px;height:90px;background:rgba(255,138,214,.35)}
+.shapes .e{right:560px;top:150px;width:40px;height:40px;border-radius:10px;background:rgba(183,170,248,.9)}
+.shapes .f{right:300px;top:350px;width:40px;height:40px;border-radius:10px;background:rgba(110,92,240,.8)}
+.shapes .g{right:14px;top:150px;width:32px;height:32px;border-radius:8px;background:rgba(183,170,248,.7)}
+.cover-photo{position:absolute;z-index:2;right:66px;top:70px;width:400px;margin:0}
+.cover-photo img{display:block;width:100%;height:auto;aspect-ratio:437/242;object-fit:cover;border-radius:18px;border:5px solid #fff;box-shadow:0 18px 40px rgba(84,68,214,.22)}
+.cover-photo figcaption{position:absolute;left:16px;bottom:-14px;background:#fff;color:var(--ink);font-size:12px;font-weight:600;padding:6px 12px;border-radius:999px;box-shadow:0 6px 16px rgba(84,68,214,.15);white-space:nowrap}
+.cover-photo figcaption b{color:var(--violet);font-weight:800;margin-right:4px}
 .cover-band{position:absolute;left:0;right:0;bottom:0;z-index:2;background:var(--violet);color:#fff;text-align:center;font-size:11px;font-weight:700;letter-spacing:.5em;padding:15px 0}
 .hero-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:18px 0}
 .hs{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:18px 22px;border-radius:18px;background:#fff;border:1px solid var(--line);transition:transform .15s,box-shadow .15s,border-color .15s}
@@ -231,8 +235,8 @@ tr.click:hover td{background:#FAF9FF}
 .hm .go{grid-row:1/3;grid-column:3;color:var(--lav);font-weight:800;font-size:18px}
 .hm:hover .go{color:var(--violet)}
 .hs:focus-visible,.hm:focus-visible{outline:3px solid var(--lav);outline-offset:2px}
-@media (max-width:900px){.shapes{opacity:.35}.cover-text{max-width:none;padding-right:40px}}
-@media (max-width:640px){nav.tabs button{white-space:nowrap;flex:none}.hero-stats{grid-template-columns:1fr}.cover{min-height:0}.cover-text{padding:34px 24px 84px}.year{font-size:54px}.hero-title{font-size:30px}.hero-desc br{display:none}.shapes .a,.shapes .d,.shapes .e{display:none}.shapes .b{right:-60px;top:20px}.shapes .c{right:10px;top:90px}}
+@media (max-width:1060px){.cover{display:flex;flex-direction:column}.cover-text{max-width:none;padding:40px 40px 0}.cover-photo{position:relative;right:auto;top:auto;width:auto;max-width:460px;margin:34px 40px 86px}.shapes{display:none}}
+@media (max-width:640px){nav.tabs button{white-space:nowrap;flex:none}.hero-stats{grid-template-columns:1fr}.cover{min-height:0}.cover-text{padding:34px 24px 84px}.year{font-size:54px}.hero-title{font-size:30px}.hero-desc br{display:none}.shapes{display:none}.cover-text{padding:32px 22px 0}.cover-photo{margin:26px 22px 80px}.cover-photo img{border-width:4px}}
 
 /* 입력창의 접어 둔 선택 항목 */
 details.morefields{margin-top:16px;border-top:1px solid var(--line);padding-top:4px}
@@ -461,6 +465,7 @@ function viewHome(){
         <p class="hero-desc">${h(DB.settings.dept||"천안시")} 해외 AI·스마트시티 박람회 참여기업의 <b>계약·고용 실적</b>을 분기마다 받고, <br>면담·기업행사·기부·네트워킹 기록까지 이어서 남깁니다. <br>기업 정보는 <b>이 PC에 암호화</b>되어 보관됩니다.</p>
       </div>
       <div class="shapes" aria-hidden="true"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><i class="e"></i><i class="f"></i><i class="g"></i></div>
+      <figure class="cover-photo"><img src="images/scewc-pavilion.jpg" alt="SCEWC 2026 천안관 참여기업 단체 사진(스페인 바르셀로나 피라 그란비아)" width="437" height="242"><figcaption><b>SCEWC 2026</b> 천안관 · Fira Barcelona</figcaption></figure>
       <div class="cover-band">CHEONAN · EXPO PARTNERS</div>
     </div>
     <div class="hero-stats">
