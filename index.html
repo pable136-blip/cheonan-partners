@@ -261,6 +261,23 @@ details.morefields .fgrid{margin-top:8px}
 
 .chip-link{border:0;cursor:pointer;font:inherit;font-size:12.5px;font-weight:600}
 .chip-link:hover{background:var(--violet);color:#fff}
+
+/* 아카이브 */
+.arc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.arc-card{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.arc-card:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(11,127,107,.12)}
+.arc-thumb{position:relative;aspect-ratio:16/10;background:var(--violet-soft);display:grid;place-items:center;overflow:hidden}
+.arc-thumb.t-1{background:#E4F6FE}.arc-thumb.t-2{background:#FFEDE6}
+.arc-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.arc-thumb span{font-size:42px}
+.arc-thumb em{position:absolute;right:10px;bottom:10px;font-style:normal;background:rgba(0,0,0,.55);color:#fff;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px}
+.arc-body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:5px}
+.arc-title{font-weight:700;line-height:1.4}
+.arc-files{display:flex;flex-direction:column;gap:4px;margin-bottom:6px}
+.arc-file{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.arc-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+.arc-photos img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block}
+.modal.wide-modal{max-width:980px}
 </style>
 </head>
 <body>
@@ -362,7 +379,7 @@ function emptyDB(){
   return {format:"cxp-db",v:1,createdAt:new Date().toISOString(),
     settings:{dept:"천안시",formUrl:"",lastBackup:null},
     companies:[],expos:[{id:uid(),name:"SCEWC 2025 (Smart City Expo World Congress)",city:"스페인 바르셀로나",start:"2025-11-04",end:"2025-11-06",booth:"천안시 참가 기업",companyIds:[],memo:"날짜·참가 형태를 실제와 맞게 고쳐 주세요."}],
-    reports:[],activities:[]};
+    reports:[],activities:[],archive:[],pending:[]};
 }
 function loadUI(){try{return JSON.parse(localStorage.getItem(STORE_UI))||{tab:"home"}}catch(e){return {tab:"home"}}}
 function saveUI(){try{localStorage.setItem(STORE_UI,JSON.stringify(UI))}catch(e){}}
@@ -447,7 +464,7 @@ function showSetup(){
     if(a.length<8){err.textContent="8자 이상으로 정해 주세요.";return}if(a!==b){err.textContent="두 암호가 다릅니다.";return}
     SALT=crypto.getRandomValues(new Uint8Array(16));KEY=await deriveKey(a,SALT);DB=DB||emptyDB();await persist();start()};
 }
-function migrate(d){d.settings=d.settings||{};d.companies=d.companies||[];d.expos=d.expos||[];d.reports=d.reports||[];d.activities=d.activities||[];d.pending=d.pending||[];
+function migrate(d){d.settings=d.settings||{};d.archive=d.archive||[];d.companies=d.companies||[];d.expos=d.expos||[];d.reports=d.reports||[];d.activities=d.activities||[];d.pending=d.pending||[];
   if(d.reports.some(r=>/-Q[1-4]$/.test(r.period||""))){const NUM=["contracts","contractAmount","overseasContracts","mous","newHires","investment","revenue"],TXT=["overseasCountries","certifications","expoRelated","suggestions","memo"];
     const out=[],by={};[...d.reports].sort((a,b)=>(a.period||"").localeCompare(b.period||"")).forEach(r=>{const half=toHalf(r.period),k=r.companyId+"|"+half;
       if(!by[k]){by[k]={...r,period:half};out.push(by[k]);return}const m=by[k];
@@ -458,7 +475,7 @@ function migrate(d){d.settings=d.settings||{};d.companies=d.companies||[];d.expo
   d.pending.forEach(x=>{if(x.j)x.j.period=toHalf(x.j.period)});d.companies.forEach(c=>{if(c.employeesBase!==undefined){if(c.employeesBase!==""&&c.employeesBase!=null){const ey=d.expos.filter(e=>(e.companyIds||[]).includes(c.id)).map(e=>(e.start||"").slice(0,4)).filter(Boolean).sort()[0];const y=String(c.joinedYear||ey||new Date().getFullYear());c.employeesByYear=c.employeesByYear||{};if(c.employeesByYear[y]==null)c.employeesByYear[y]=Number(c.employeesBase)}delete c.employeesBase}});d.companies.forEach(c=>{if(c.joinedYears)return;const ys=new Set(d.expos.filter(e=>(e.companyIds||[]).includes(c.id)).map(e=>parseInt((e.start||"").slice(0,4))).filter(Boolean));if(c.joinedYear)ys.add(Number(c.joinedYear));c.joinedYears=[...ys].sort((a,b)=>a-b);delete c.joinedYear});d.expos.forEach(e=>{const old=[];[["pipelineAmount","상담·계약 추진액"],["consultAmount","상담액"],["contractAmount","계약액"]].forEach(([k,l])=>{if(e[k]!==undefined&&e[k]!==""&&e[k]!==null)old.push(`${l} ${e[k]}백만원`);delete e[k]});if(old.length)e.memo=((e.memo||"")+"\n[달러 전환 전 원화 입력] "+old.join(", ")).trim()});return d}
 function start(){document.getElementById("lockRoot").innerHTML="";document.getElementById("lockBtn").hidden=!KEY;setSave(KEY?"🔐 암호화 저장됨":"저장됨(암호 미설정)");render();armIdle();inboxStart()}
 function armIdle(){if(!KEY)return;const reset=()=>{clearTimeout(idleTimer);idleTimer=setTimeout(lockNow,30*60*1000)};["click","keydown","mousemove"].forEach(ev=>document.addEventListener(ev,reset,{passive:true}));reset()}
-async function lockNow(){if(!KEY)return;clearTimeout(saveTimer);clearInterval(inboxTimer);inboxTimer=null;setInbox("");await persist();DB=null;KEY=null;SALT=null;reveal.clear();document.getElementById("app").innerHTML="";closeModal();boot()}
+async function lockNow(){if(!KEY)return;arcClearUrls();_fk=null;clearTimeout(saveTimer);clearInterval(inboxTimer);inboxTimer=null;setInbox("");await persist();DB=null;KEY=null;SALT=null;reveal.clear();document.getElementById("app").innerHTML="";closeModal();boot()}
 
 /* ===================== 집계 ===================== */
 function sumReports(list){const s={contracts:0,contractAmount:0,overseasContracts:0,mous:0,newHires:0,investment:0,revenue:0};list.forEach(r=>{for(const k in s)s[k]+=num(r[k])});return s}
@@ -471,17 +488,17 @@ function companyStats(cid){
 }
 
 /* ===================== 화면 ===================== */
-const TABS=[["dash","현황"],["companies","기업"],["reports","실적"],["activities","활동기록"],["expos","박람회"],["data","자료관리"]];
+const TABS=[["dash","현황"],["companies","기업"],["reports","실적"],["activities","활동기록"],["expos","박람회"],["archive","아카이브"],["data","자료관리"]];
 function render(){
   if(!DB)return;
   document.getElementById("tabs").innerHTML=TABS.map(([k,l])=>`<button class="${UI.tab===k?"on":""}" data-act="tab" data-k="${k}">${l}</button>`).join("");
-  const v={home:viewHome,dash:viewDash,companies:viewCompanies,reports:viewReports,activities:viewActivities,expos:viewExpos,data:viewData}[UI.tab]||viewDash;
+  const v={home:viewHome,dash:viewDash,companies:viewCompanies,reports:viewReports,activities:viewActivities,expos:viewExpos,archive:viewArchive,data:viewData}[UI.tab]||viewDash;
   document.getElementById("app").innerHTML=v();
 }
 
 /* 홈: 앱 소개와 바로가기 */
 const MENU=[["dash","현황","반기 실적 제출 현황과 누적 성과를 한눈에"],["companies","기업","참여기업 정보와 기업별 실적·기록"],["reports","실적","반기별 계약·고용 실적 입력과 제출파일 가져오기"],
-  ["activities","활동기록","면담·기업행사·기부·네트워킹 기록"],["expos","박람회","SCEWC 등 박람회 참가 이력과 성과"],["data","자료관리","백업·엑셀·공개용 요약·자동 수신·보안"]];
+  ["activities","활동기록","면담·기업행사·기부·네트워킹 기록"],["expos","박람회","SCEWC 등 박람회 참가 이력과 성과"],["archive","아카이브","사진·보도자료·영상 모아 보기"],["data","자료관리","백업·엑셀·공개용 요약·자동 수신·보안"]];
 // 사업 시작 연도: 등록된 박람회·기업 중 가장 이른 해(없으면 2025)
 function sinceYear(){const ys=[...DB.expos.map(e=>parseInt((e.start||"").slice(0,4))),...DB.companies.flatMap(c=>(c.joinedYears||[]).map(Number))].filter(y=>y>=2000&&y<=2100);return ys.length?Math.min(...ys):2025}
 function viewHome(){
@@ -658,11 +675,15 @@ function viewExpos(){
     </div>${e.memo?`<p class="small" style="white-space:pre-wrap;margin:12px 0 0">${h(e.memo)}</p>`:""}</div>`}).join("")||`<div class="card empty">박람회를 추가하세요</div>`}`;
 }
 
-function viewData(){
+function arcUsage(){try{navigator.storage.estimate().then(e=>{const el=document.getElementById("arcUsage");if(el)el.textContent=`이 PC 사용량 ${fmtSize(e.usage)} / 사용 가능 약 ${fmtSize(e.quota)}`})}catch(e){}}
+function viewData(){setTimeout(arcUsage,0);
   const st=DB.settings;
   return `<h2>자료관리</h2>
   <div class="grid g2">
   ${inboxCard()}
+  <div class="card"><h3>아카이브 파일 백업</h3><p class="small">아카이브의 사진·영상·문서 파일은 용량이 커서 위 백업과 따로 저장합니다. 파일은 암호화된 채로 저장되며, <b>관리대장 백업 파일과 함께 있어야</b> 열 수 있습니다.</p>
+    <p class="small muted" id="arcUsage"></p>
+    <div class="row"><button class="btn pri" data-act="arcBackup">아카이브 파일 백업 저장</button><button class="btn" data-act="arcRestore">아카이브 파일 불러오기</button></div></div>
   <div class="card"><h3>백업</h3><p class="small">이 PC 브라우저의 데이터는 캐시 삭제·PC 교체 시 사라질 수 있습니다. <b>주 1회 이상</b> 백업 파일을 내부 공유폴더에 저장하세요.${KEY?" 백업 파일도 같은 암호로 암호화됩니다.":""}</p>
     <p class="small muted">마지막 백업: ${st.lastBackup?new Date(st.lastBackup).toLocaleString("ko-KR"):"없음"}</p>
     <div class="row"><button class="btn pri" data-act="backup">백업 파일 저장</button><button class="btn" data-act="restore">백업 파일 불러오기</button></div></div>
@@ -689,7 +710,7 @@ function fieldHTML(f,val){
   const id="f_"+f.k, req=f.req?" required":"";
   const lab=`<label for="${id}">${h(f.label)}${f.req?' <span style="color:var(--accent)">*</span>':""}${lvBadge(f.lv)}</label>`;
   const hint=f.hint?`<span class="hint">${h(f.hint)}</span>`:"";
-  const wide=f.wide||["textarea","companies","expos","empByYear","years"].includes(f.type)?" wide":"";
+  const wide=f.wide||["textarea","companies","expos","empByYear","years","files"].includes(f.type)?" wide":"";
   let inp;
   switch(f.type){
     case "textarea":inp=`<textarea id="${id}" name="${f.k}"${req}>${h(val??"")}</textarea>`;break;
@@ -702,6 +723,9 @@ function fieldHTML(f,val){
       const ys=[];for(let y=Math.min(...all);y<=Math.max(...all);y++)ys.push(y);
       inp=`<div class="checks year-checks" data-multi="${f.k}">${ys.map(y=>`<label><input type="checkbox" value="${y}" ${set.has(String(y))?"checked":""}> ${y}년</label>`).join("")}</div>`;break}
     case "empByYear":empState={...(val||{})};inp=`<div class="emp-rows" data-emp="${f.k}"></div>`;break;
+    case "expo1":inp=`<select id="${id}" name="${f.k}"><option value="">연결 안 함</option>${exposNewest(DB.expos).map(e=>`<option value="${e.id}" ${e.id===val?"selected":""}>${h(e.name)}</option>`).join("")}</select>`;break;
+    case "files":inp=`<div class="arc-files">${(val||[]).map(x=>`<label class="arc-file"><input type="checkbox" data-keep="${h(x.id)}" checked> ${fileIcon(x.mime)} ${h(x.name)} <span class="muted small">${fmtSize(x.size)}</span></label>`).join("")}</div>
+      <input type="file" id="${id}" name="${f.k}" multiple accept="image/*,video/*,.pdf,.hwp,.hwpx,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip">`;break;
     case "expos":{const set=new Set(val||[]);const list=[...DB.expos].sort((a,b)=>(b.start||"").localeCompare(a.start||""));
       inp=`<div class="checks" data-multi="${f.k}">${list.map(e=>`<label><input type="checkbox" value="${e.id}" data-year="${h((e.start||"").slice(0,4))}" ${set.has(e.id)?"checked":""}> ${h(e.name)}${e.start?` <span class="muted small">${h(e.start.slice(0,4))}</span>`:""}</label>`).join("")||`<span class="small muted">등록된 박람회가 없습니다. 박람회 탭에서 먼저 추가하세요.</span>`}</div>`;break}
     case "companies":{const set=new Set(val||[]);inp=`<div class="checks" data-multi="${f.k}">${sortCompanies().map(c=>`<label><input type="checkbox" value="${c.id}" ${set.has(c.id)?"checked":""}> ${h(c.name)}</label>`).join("")||`<span class="small muted">먼저 기업을 등록하세요</span>`}</div>`;break}
@@ -725,7 +749,7 @@ function fmtYears(a){return (a||[]).length?[...a].map(Number).sort((x,y)=>y-x).m
 function fmtEmp(o){const e=Object.entries(o||{}).filter(([,v])=>v!==""&&v!=null).sort(([a],[b])=>a.localeCompare(b));return e.map(([y,v])=>`${y}년 ${fmt(v)}명`).join(" · ")}
 function moreFieldsHTML(defs,value){
   const more=defs.filter(f=>f.more);if(!more.length)return"";
-  const bits=[];if(value.date)bits.push(value.date);const nc=(value.companyIds||[]).length;if(nc)bits.push(`관련 기업 ${nc}곳`);
+  const bits=[];if(value.date&&more.some(f=>f.k==="date"))bits.push(value.date);const nc=(value.companyIds||[]).length;if(nc)bits.push(`관련 기업 ${nc}곳`);
   if(value.amount)bits.push(`${fmt(value.amount)}만원`);
   const open=more.some(f=>{if(!f.openIfSet)return false;const v=value[f.k];if(f.k==="level")return v&&v!=="int";return Array.isArray(v)?v.length:(v!==undefined&&v!=="")});
   const names=more.map(f=>f.label.replace(/\(.*\)/,"")).filter((x,i,a)=>a.indexOf(x)===i);const list=names.slice(0,5).join("·")+(names.length>5?" 등":"");
@@ -740,6 +764,7 @@ function openForm(title,defs,value,onSave,onDelete,extra=""){
   form.onsubmit=e=>{e.preventDefault();const out={};
     for(const f of defs){
       if(f.type==="empByYear"){readEmp();const o={};Object.entries(empState).forEach(([y,v])=>{if(v!==""&&v!=null&&Number.isFinite(Number(v)))o[y]=Number(v)});out[f.k]=o;continue}
+      if(f.type==="files"){out[f.k]={keep:[...form.querySelectorAll("[data-keep]:checked")].map(x=>x.dataset.keep),add:[...(form.elements[f.k]?.files||[])]};continue}
       if(f.type==="years"){out[f.k]=[...form.querySelectorAll(`[data-multi="${f.k}"] input:checked`)].map(x=>Number(x.value)).sort((a,b)=>a-b);continue}
       if(f.type==="companies"||f.type==="expos"){out[f.k]=[...form.querySelectorAll(`[data-multi="${f.k}"] input:checked`)].map(x=>x.value);continue}
       const el=form.elements[f.k];if(!el)continue;
@@ -804,6 +829,115 @@ function editExpo(e){
   openForm(isNew?"박람회 추가":"박람회 편집",EXPO_FIELDS,e,v=>{
     if(isNew)DB.expos.push({id:uid(),...v});else Object.assign(e,v);
   },isNew?null:()=>{if(!confirm("이 박람회를 삭제할까요?"))return;DB.expos=DB.expos.filter(x=>x!==e);closeModal();commit()});
+}
+
+/* ===================== 아카이브 (사진·보도자료·영상) =====================
+   파일은 이 PC 브라우저의 IndexedDB에 저장. 데이터 안에 보관한 무작위 '파일 열쇠'(AES-256)로 암호화하므로
+   관리대장 암호를 바꿔도 다시 암호화할 필요가 없고, 관리대장 백업(열쇠 포함)과 아카이브 파일 백업(암호문)을 함께 두면 복원된다. */
+const ARC_DB="cxp-archive",ARC_TYPES=["사진","보도자료","영상","기타"],ARC_MAX=500*1024*1024;
+let _fk=null;const arcUrls=new Map();
+function arcClearUrls(){arcUrls.forEach(u=>URL.revokeObjectURL(u));arcUrls.clear()}
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open(ARC_DB,1);r.onupgradeneeded=()=>r.result.createObjectStore("files",{keyPath:"id"});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function idbDo(mode,fn){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction("files",mode);const st=tx.objectStore("files");let out;const r=fn(st);if(r)r.onsuccess=()=>{out=r.result};tx.oncomplete=()=>{db.close();res(out)};tx.onerror=()=>{db.close();rej(tx.error)}})}
+async function fileKey(){if(_fk)return _fk;if(!DB.settings.fileKey){DB.settings.fileKey=b64(crypto.getRandomValues(new Uint8Array(32)));markDirty()}
+  _fk=await crypto.subtle.importKey("raw",unb64(DB.settings.fileKey),"AES-GCM",false,["encrypt","decrypt"]);return _fk}
+async function arcPut(blob,name){const id=uid(),iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},await fileKey(),await blob.arrayBuffer());
+  await idbDo("readwrite",st=>st.put({id,iv,ct,mime:blob.type||"application/octet-stream",name}));return {id,name,mime:blob.type||"application/octet-stream",size:blob.size}}
+async function arcGet(id){const r=await idbDo("readonly",st=>st.get(id));if(!r)throw new Error("파일이 이 PC에 없습니다(아카이브 파일 백업을 불러오세요)");
+  return new Blob([await crypto.subtle.decrypt({name:"AES-GCM",iv:r.iv},await fileKey(),r.ct)],{type:r.mime})}
+async function arcUrl(id){if(arcUrls.has(id))return arcUrls.get(id);const u=URL.createObjectURL(await arcGet(id));arcUrls.set(id,u);return u}
+function arcDel(ids){return ids.length?idbDo("readwrite",st=>{ids.forEach(i=>st.delete(i))}):Promise.resolve()}
+async function shrinkImage(file,max){try{const bmp=await createImageBitmap(file);const k=Math.min(1,max/Math.max(bmp.width,bmp.height));const c=document.createElement("canvas");c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+  c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,"image/jpeg",.86))}catch(e){return null}}
+function fmtSize(n){n=num(n);return n>1048576?(n/1048576).toFixed(1)+"MB":Math.max(1,Math.round(n/1024))+"KB"}
+function fileIcon(m){m=m||"";return m.startsWith("image/")?"🖼":m.startsWith("video/")?"🎬":m.includes("pdf")?"📕":"📄"}
+const ARC_FIELDS=[
+  {k:"type",label:"구분",type:"select",options:ARC_TYPES,req:true},
+  {k:"title",label:"제목",req:true,wide:true,hint:"예: SCEWC 2026 천안관 개막 / 천안시 보도자료 — 참여기업 MOU 체결"},
+  {k:"date",label:"날짜",type:"date"},
+  {k:"expoId",label:"관련 박람회",type:"expo1"},
+  {k:"files",label:"사진·파일",type:"files",wide:true,hint:"사진은 긴 변 2000px로 줄여 저장합니다. 영상은 링크를 권장합니다(파일은 1개 500MB까지)"},
+  {k:"links",label:"링크",type:"textarea",wide:true,hint:"보도자료·기사·유튜브 주소, 한 줄에 하나"},
+  {k:"companyIds",label:"관련 기업",type:"companies",wide:true,more:true,openIfSet:true},
+  {k:"content",label:"설명",type:"textarea",wide:true,more:true,openIfSet:true},
+  {k:"level",label:"공개 범위",type:"select",options:[["pub","공개"],["int","내부"]],more:true}
+];
+function editArchive(a,preset){
+  const isNew=!a;a=a||{type:"사진",date:today(),level:"pub",files:[],companyIds:[],...(preset||{})};
+  openForm(isNew?"아카이브에 올리기":"아카이브 편집",ARC_FIELDS,{...a,links:(a.links||[]).join("\n")},v=>{
+    const fv=v.files;delete v.files;
+    const big=fv.add.find(f=>f.size>ARC_MAX);if(big){document.getElementById("mfErr").textContent=`‘${big.name}’ 파일이 500MB를 넘습니다. 영상은 링크로 올려 주세요.`;return false}
+    v.links=String(v.links||"").split(/\s*\n\s*/).map(x=>x.trim()).filter(x=>/^https?:\/\//.test(x));
+    const btn=document.querySelector("#mf button.pri");btn.disabled=true;btn.textContent="올리는 중…";
+    (async()=>{try{
+      const kept=(a.files||[]).filter(x=>fv.keep.includes(x.id)),removed=(a.files||[]).filter(x=>!fv.keep.includes(x.id));
+      const added=[];for(const f of fv.add){let meta;
+        if(f.type.startsWith("image/")&&!/gif|svg/.test(f.type)){const big=await shrinkImage(f,2000),th=await shrinkImage(f,480);
+          meta=await arcPut(big||f,f.name.replace(/\.[^.]+$/,"")+(big?".jpg":""));if(th)meta.thumb=(await arcPut(th,"thumb.jpg")).id}
+        else meta=await arcPut(f,f.name);
+        added.push(meta)}
+      await arcDel(removed.flatMap(x=>[x.id,x.thumb].filter(Boolean)));removed.forEach(x=>{arcUrls.delete(x.id);arcUrls.delete(x.thumb)});
+      const rec={...v,files:[...kept,...added],updatedAt:new Date().toISOString()};
+      if(isNew)DB.archive.push({id:uid(),createdAt:new Date().toISOString(),...rec});else Object.assign(a,rec);
+      closeModal();commit();toast(added.length?`파일 ${added.length}개를 올렸습니다`:"저장했습니다");
+      try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+    }catch(e){console.error(e);document.getElementById("mfErr").textContent="올리지 못했습니다: "+(e.message||e.name);btn.disabled=false;btn.textContent="저장"}})();
+    return false;
+  },isNew?null:()=>{if(!confirm("이 항목과 올린 파일을 삭제할까요?"))return;arcDel((a.files||[]).flatMap(x=>[x.id,x.thumb].filter(Boolean)));DB.archive=DB.archive.filter(x=>x!==a);closeModal();commit()});
+}
+function arcCard(a){
+  const ph=(a.files||[]).find(x=>x.thumb||(x.mime||"").startsWith("image/"));
+  const ex=a.expoId&&byId(DB.expos,a.expoId);
+  return `<div class="arc-card" data-act="openArchive" data-id="${a.id}">
+    <div class="arc-thumb t-${ARC_TYPES.indexOf(a.type)}">${ph?`<img data-arc="${h(ph.thumb||ph.id)}" alt="">`:`<span>${a.type==="보도자료"?"📰":a.type==="영상"?"🎬":a.type==="사진"?"🖼":"🗂"}</span>`}
+      ${(a.files||[]).length>1?`<em>+${a.files.length-1}</em>`:""}</div>
+    <div class="arc-body"><div class="small muted">${h(a.date||"")} · <span class="chip">${h(a.type)}</span>${a.level==="int"?lvBadge("int"):""}</div>
+      <div class="arc-title">${h(a.title)}</div>
+      <div class="small">${ex?`<span class="chip org">${h(ex.name.split(" (")[0])}</span>`:""}${(a.companyIds||[]).slice(0,3).map(companyChip).join("")}</div>
+      <div class="small muted">${(a.files||[]).length?`파일 ${a.files.length}개`:""}${(a.files||[]).length&&(a.links||[]).length?" · ":""}${(a.links||[]).length?`링크 ${a.links.length}개`:""}</div></div></div>`;
+}
+function loadArcImages(){document.querySelectorAll("img[data-arc]:not([src])").forEach(async img=>{try{img.src=await arcUrl(img.dataset.arc)}catch(e){img.replaceWith(Object.assign(document.createElement("span"),{textContent:"🖼"}))}})}
+function viewArchive(){
+  DB.archive=DB.archive||[];
+  const ft=UI.xt||"",fe=UI.xe||"",fc=UI.xc||"",q=(UI.xq||"").trim().toLowerCase();
+  const list=DB.archive.filter(a=>(!ft||a.type===ft)&&(!fe||a.expoId===fe)&&(!fc||(a.companyIds||[]).includes(fc))&&(!q||[a.title,a.content,(a.links||[]).join(" ")].join(" ").toLowerCase().includes(q))).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+  const cnt={};DB.archive.forEach(a=>cnt[a.type]=(cnt[a.type]||0)+1);
+  setTimeout(loadArcImages,0);
+  return `<div class="row" style="margin-bottom:12px"><h2 style="margin:0">아카이브</h2><span class="spacer"></span><button class="btn pri" data-act="newArchive">+ 사진·자료 올리기</button></div>
+  <div class="filters"><select data-chg="xt"><option value="">전체 구분</option>${ARC_TYPES.map(t=>`<option ${t===ft?"selected":""}>${t}</option>`).join("")}</select>
+    <select data-chg="xe"><option value="">전체 박람회</option>${exposNewest(DB.expos).map(e=>`<option value="${e.id}" ${e.id===fe?"selected":""}>${h(e.name)}</option>`).join("")}</select>
+    <select data-chg="xc"><option value="">전체 기업</option>${sortCompanies().map(c=>`<option value="${c.id}" ${c.id===fc?"selected":""}>${h(c.name)}</option>`).join("")}</select>
+    <input type="search" placeholder="제목·설명 검색" value="${h(UI.xq||"")}" data-inp="xq"></div>
+  <div class="small muted" style="margin-bottom:12px">${ARC_TYPES.filter(t=>cnt[t]).map(t=>`${t} ${cnt[t]}`).join(" · ")||""} ${DB.archive.length?"· 사진·파일은 이 PC에만 저장됩니다. 자료관리 → 아카이브 파일 백업을 함께 해 두세요.":""}</div>
+  ${list.length?`<div class="arc-grid">${list.map(arcCard).join("")}</div>`:`<div class="card empty">${DB.archive.length?"조건에 맞는 자료가 없습니다":"‘+ 사진·자료 올리기’로 박람회 사진, 보도자료, 영상 링크를 모아 두세요"}</div>`}`;
+}
+function openArchive(a){
+  const ex=a.expoId&&byId(DB.expos,a.expoId);const imgs=(a.files||[]).filter(x=>(x.mime||"").startsWith("image/")),others=(a.files||[]).filter(x=>!(x.mime||"").startsWith("image/"));
+  document.getElementById("modalRoot").innerHTML=`<div class="ov" data-act="ovClose"><div class="modal wide-modal" role="dialog" aria-modal="true">
+    <div class="row"><h3 style="margin:0">${h(a.title)}</h3><span class="spacer"></span><button class="btn sm" data-act="editArchive" data-id="${a.id}">편집</button><button class="btn sm" data-act="closeModal">닫기</button></div>
+    <div class="small muted" style="margin:6px 0 12px">${h(a.date||"")} · ${h(a.type)}${ex?` · ${h(ex.name)}`:""} ${(a.companyIds||[]).map(companyChip).join("")}</div>
+    ${a.content?`<p style="white-space:pre-wrap;margin:0 0 14px">${h(a.content)}</p>`:""}
+    ${imgs.length?`<div class="arc-photos">${imgs.map(x=>`<a href="#" data-act="arcDownload" data-f="${h(x.id)}" data-n="${h(x.name)}" title="원본 저장"><img data-arc="${h(x.id)}" alt="${h(x.name)}"></a>`).join("")}</div>`:""}
+    ${others.length?`<div style="margin-top:12px">${others.map(x=>`<div class="arc-file">${fileIcon(x.mime)} <b>${h(x.name)}</b> <span class="muted small">${fmtSize(x.size)}</span> ${(x.mime||"").startsWith("video/")?`<button class="btn sm" data-act="arcPlay" data-f="${h(x.id)}">재생</button>`:""}<button class="btn sm" data-act="arcDownload" data-f="${h(x.id)}" data-n="${h(x.name)}">내려받기</button></div>`).join("")}</div>`:""}
+    <div id="arcPlayer"></div>
+    ${(a.links||[]).length?`<div style="margin-top:12px">${a.links.map(u=>`<div class="arc-file">🔗 <a href="${h(u)}" target="_blank" rel="noopener">${h(u.length>80?u.slice(0,80)+"…":u)}</a></div>`).join("")}</div>`:""}
+    <p class="small muted" style="margin:14px 0 0">사진을 누르면 원본 크기 파일을 저장합니다.</p></div></div>`;
+  loadArcImages();
+}
+async function arcDownloadFile(id,name){try{const b=await arcGet(id);const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name||"file";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}catch(e){alert(e.message)}}
+async function arcPlay(id){try{const u=await arcUrl(id);document.getElementById("arcPlayer").innerHTML=`<video src="${u}" controls autoplay style="width:100%;margin-top:12px;border-radius:12px"></video>`}catch(e){alert(e.message)}}
+async function arcBackup(){
+  const ids=DB.archive.flatMap(a=>(a.files||[]).flatMap(x=>[x.id,x.thumb].filter(Boolean)));if(!ids.length){alert("백업할 아카이브 파일이 없습니다.");return}
+  toast("아카이브 파일을 모으는 중…");const files=[];
+  for(const id of ids){const r=await idbDo("readonly",st=>st.get(id));if(r)files.push({id:r.id,name:r.name,mime:r.mime,iv:b64(r.iv),ct:b64(r.ct)})}
+  download(`넥스트스테이지_아카이브파일_${today()}.json`,JSON.stringify({format:"cxp-archive-files",v:1,files}));
+  toast(`파일 ${files.length}개를 저장했습니다(암호화된 상태). 관리대장 백업과 함께 보관하세요.`);
+}
+async function arcRestore(){
+  const [f]=await pickFiles(false);if(!f)return;let j;try{j=JSON.parse(await f.text())}catch(e){alert("파일을 읽을 수 없습니다.");return}
+  if(j.format!=="cxp-archive-files"){alert("아카이브 파일 백업이 아닙니다.");return}
+  let n=0;for(const x of j.files||[]){await idbDo("readwrite",st=>st.put({id:x.id,name:x.name,mime:x.mime,iv:unb64(x.iv),ct:unb64(x.ct).buffer}));n++}
+  arcClearUrls();render();toast(`아카이브 파일 ${n}개를 불러왔습니다`);
 }
 
 /* ===================== 제출양식 링크 ===================== */
@@ -1081,10 +1215,10 @@ const ACTIONS={
   lock:()=>lockNow(),
   noPassword:()=>{if(confirm("암호 없이 시작하면 이 PC를 쓰는 누구나 기업 정보를 볼 수 있습니다. 나중에 자료관리에서 암호를 설정할 수 있습니다.")){DB=DB||emptyDB();persist();start()}},
   restoreFromSetup:()=>doRestore(true),
-  resetAll:()=>{if(!confirm("이 PC 브라우저의 관리대장 데이터를 모두 지웁니다. 되돌릴 수 없습니다."))return;if(prompt("확인을 위해 ‘삭제’라고 입력하세요")!=="삭제")return;
+  resetAll:()=>{if(!confirm("이 PC 브라우저의 관리대장 데이터를 모두 지웁니다(아카이브 사진·파일 포함). 되돌릴 수 없습니다."))return;if(prompt("확인을 위해 ‘삭제’라고 입력하세요")!=="삭제")return;arcClearUrls();_fk=null;try{indexedDB.deleteDatabase(ARC_DB)}catch(e){}
     try{localStorage.removeItem(STORE_ENC);localStorage.removeItem(STORE_PLAIN)}catch(e){}DB=null;KEY=null;SALT=null;closeModal();document.getElementById("app").innerHTML="";boot()},
   newCompany:()=>editCompany(null),
-  openCompany:d=>{UI.companyFrom=UI.tab==="companies"?"":UI.tab;UI.company=d.id;UI.tab="companies";saveUI();render();scrollTo(0,0)},
+  openCompany:d=>{closeModal();UI.companyFrom=UI.tab==="companies"?"":UI.tab;UI.company=d.id;UI.tab="companies";saveUI();render();scrollTo(0,0)},
   closeCompany:()=>{UI.company=null;if(UI.companyFrom){UI.tab=UI.companyFrom;UI.companyFrom=""}saveUI();render()},
   editCompany:d=>editCompany(byId(DB.companies,d.id)),
   toggleReveal:d=>{reveal.has(d.id)?reveal.delete(d.id):reveal.add(d.id);render()},
@@ -1106,6 +1240,13 @@ const ACTIONS={
   csv:d=>exportCSV(d.k),
   publicSummary:()=>publicSummary(),
   changePw:()=>changePw(),
+  newArchive:()=>editArchive(null),
+  openArchive:d=>{const a=byId(DB.archive,d.id);if(a)openArchive(a)},
+  editArchive:d=>editArchive(byId(DB.archive,d.id)),
+  arcDownload:d=>arcDownloadFile(d.f,d.n),
+  arcPlay:d=>arcPlay(d.f),
+  arcBackup:()=>arcBackup(),
+  arcRestore:()=>arcRestore(),
   inboxKeys:()=>inboxCreateKeys(),
   inboxConnect:()=>inboxConnect(),
   inboxCheck:()=>inboxCheck(true),
