@@ -304,10 +304,10 @@ const EXPO_FIELDS = [
   {k:"budget",label:"지원 예산(백만원)",type:"number",lv:"int"},
   {k:"companyIds",label:"참가 기업",type:"companies",wide:true},
   {k:"meetings",label:"현장 상담 건수",type:"number"},
-  {k:"consultAmount",label:"상담액(백만원)",type:"number",lv:"int",hint:"상담에서 논의된 금액 규모(계약 전)"},
+  {k:"consultUsd",label:"상담액(US$)",type:"number",lv:"int",hint:"상담에서 논의된 금액 규모(계약 전), 달러 그대로 예: 1500000"},
   {k:"mous",label:"현장 MOU 건수",type:"number"},
   {k:"onsiteContracts",label:"현장 계약 건수",type:"number"},
-  {k:"contractAmount",label:"계약액(백만원)",type:"number",lv:"int",hint:"실제로 체결한 계약 금액"},
+  {k:"contractUsd",label:"계약액(US$)",type:"number",lv:"int",hint:"실제로 체결한 계약 금액, 달러 그대로"},
   {k:"memo",label:"결과 메모",type:"textarea",wide:true}
 ];
 const ACT_FIELDS = [
@@ -344,6 +344,7 @@ function uid(){return (crypto.randomUUID?crypto.randomUUID():Date.now().toString
 function h(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function num(v){const n=Number(v);return Number.isFinite(n)?n:0}
 function fmt(n){return num(n).toLocaleString("ko-KR")}
+function usd(n){return "US$ "+num(n).toLocaleString("en-US",{maximumFractionDigits:2})}
 function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function quarterOf(d=new Date()){return d.getFullYear()+"-Q"+(Math.floor(d.getMonth()/3)+1)}
 function prevQuarter(p){let [y,q]=p.split("-Q").map(Number);q--;if(q<1){q=4;y--}return y+"-Q"+q}
@@ -411,7 +412,7 @@ function showSetup(){
     if(a.length<8){err.textContent="8자 이상으로 정해 주세요.";return}if(a!==b){err.textContent="두 암호가 다릅니다.";return}
     SALT=crypto.getRandomValues(new Uint8Array(16));KEY=await deriveKey(a,SALT);DB=DB||emptyDB();await persist();start()};
 }
-function migrate(d){d.settings=d.settings||{};d.companies=d.companies||[];d.expos=d.expos||[];d.reports=d.reports||[];d.activities=d.activities||[];d.pending=d.pending||[];d.expos.forEach(e=>{if(e.pipelineAmount!==undefined){if(e.consultAmount===undefined||e.consultAmount==="")e.consultAmount=e.pipelineAmount;delete e.pipelineAmount}});return d}
+function migrate(d){d.settings=d.settings||{};d.companies=d.companies||[];d.expos=d.expos||[];d.reports=d.reports||[];d.activities=d.activities||[];d.pending=d.pending||[];d.expos.forEach(e=>{const old=[];[["pipelineAmount","상담·계약 추진액"],["consultAmount","상담액"],["contractAmount","계약액"]].forEach(([k,l])=>{if(e[k]!==undefined&&e[k]!==""&&e[k]!==null)old.push(`${l} ${e[k]}백만원`);delete e[k]});if(old.length)e.memo=((e.memo||"")+"\n[달러 전환 전 원화 입력] "+old.join(", ")).trim()});return d}
 function start(){document.getElementById("lockRoot").innerHTML="";document.getElementById("lockBtn").hidden=!KEY;setSave(KEY?"🔐 암호화 저장됨":"저장됨(암호 미설정)");render();armIdle();inboxStart()}
 function armIdle(){if(!KEY)return;const reset=()=>{clearTimeout(idleTimer);idleTimer=setTimeout(lockNow,30*60*1000)};["click","keydown","mousemove"].forEach(ev=>document.addEventListener(ev,reset,{passive:true}));reset()}
 async function lockNow(){if(!KEY)return;clearTimeout(saveTimer);clearInterval(inboxTimer);inboxTimer=null;setInbox("");await persist();DB=null;KEY=null;SALT=null;reveal.clear();document.getElementById("app").innerHTML="";closeModal();boot()}
@@ -612,8 +613,8 @@ function viewExpos(){
     <div class="small muted" style="margin:4px 0 10px">${h(e.start||"")}${e.end?" ~ "+h(e.end):""} · ${h(e.city||"")} ${e.booth?"· "+h(e.booth):""} ${e.budget?"· 예산 "+fmt(e.budget)+"백만원":""}</div>
     <div>${ids.length?ids.map(id=>`<span class="chip blue">${h(cname(id))}</span>`).join(""):`<span class="muted small">참가 기업을 연결하세요</span>`}</div>
     <div class="kpis" style="margin:14px 0 0">
-      <div class="kpi"><div class="l">현장 상담</div><div class="v">${fmt(e.meetings)}<small>건</small></div><div class="s">상담액 ${fmt(e.consultAmount)}백만원</div></div>
-      <div class="kpi"><div class="l">현장 계약</div><div class="v">${fmt(e.onsiteContracts)}<small>건</small></div><div class="s">계약액 ${fmt(e.contractAmount)}백만원 · MOU ${fmt(e.mous)}건</div></div>
+      <div class="kpi"><div class="l">현장 상담</div><div class="v">${fmt(e.meetings)}<small>건</small></div><div class="s">상담액 ${usd(e.consultUsd)}</div></div>
+      <div class="kpi"><div class="l">현장 계약</div><div class="v">${fmt(e.onsiteContracts)}<small>건</small></div><div class="s">계약액 ${usd(e.contractUsd)} · MOU ${fmt(e.mous)}건</div></div>
       <div class="kpi"><div class="l">참가기업 이후 계약</div><div class="v">${fmt(s.contracts)}<small>건</small></div><div class="s">${fmt(s.contractAmount)}백만원 (박람회 분기~)</div></div>
       <div class="kpi"><div class="l">참가기업 이후 신규고용</div><div class="v">${fmt(s.newHires)}<small>명</small></div><div class="s">분기 실적 합계</div></div>
     </div>${e.memo?`<p class="small" style="white-space:pre-wrap;margin:12px 0 0">${h(e.memo)}</p>`:""}</div>`}).join("")||`<div class="card empty">박람회를 추가하세요</div>`}`;
