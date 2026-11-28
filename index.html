@@ -198,6 +198,7 @@ tr.click:hover td{background:#FAF9FF}
 .cover{position:relative;background:#fff;border:1px solid var(--line);border-radius:28px;overflow:hidden;min-height:430px;box-shadow:0 20px 50px rgba(84,68,214,.08)}
 .cover-text{position:relative;z-index:2;padding:46px 0 96px 52px;max-width:600px}
 .quote{font-family:Georgia,serif;font-size:64px;line-height:.6;font-weight:700;color:var(--ink);height:30px}
+.year small{display:block;font-size:15px;font-weight:800;letter-spacing:.42em;color:var(--violet);margin:0 0 4px 3px}
 .year{margin:6px 0 0;font-size:76px;line-height:1;font-weight:900;letter-spacing:-.04em;color:var(--violet)}
 .hero-title{margin:12px 0 0;font-size:42px;line-height:1.22;font-weight:800;letter-spacing:-.045em;color:var(--ink)}
 .hero-title .pt{color:var(--violet)}
@@ -452,6 +453,8 @@ function render(){
 /* 홈: 앱 소개와 바로가기 */
 const MENU=[["dash","현황","분기 실적 제출 현황과 누적 성과를 한눈에"],["companies","기업","참여기업 정보와 기업별 실적·기록"],["reports","실적","분기별 계약·고용 실적 입력과 제출파일 가져오기"],
   ["activities","활동기록","면담·기업행사·기부·네트워킹 기록"],["expos","박람회","SCEWC 등 박람회 참가 이력과 성과"],["data","자료관리","백업·엑셀·공개용 요약·자동 수신·보안"]];
+// 사업 시작 연도: 등록된 박람회·기업 중 가장 이른 해(없으면 2025)
+function sinceYear(){const ys=[...DB.expos.map(e=>parseInt((e.start||"").slice(0,4))),...DB.companies.map(c=>parseInt(c.joinedYear))].filter(y=>y>=2000&&y<=2100);return ys.length?Math.min(...ys):2025}
 function viewHome(){
   const P=prevQuarter(quarterOf());const active=DB.companies.filter(c=>c.status!=="종료");
   const missing=active.filter(c=>!DB.reports.some(r=>r.companyId===c.id&&r.period===P)).length;
@@ -460,9 +463,9 @@ function viewHome(){
     <div class="cover">
       <div class="cover-text">
         <div class="quote" aria-hidden="true">“</div>
-        <p class="year">${new Date().getFullYear()}</p>
-        <h1 class="hero-title">박람회 참여기업<br>성과 관리대장<span class="pt">.</span></h1>
-        <p class="hero-desc">${h(DB.settings.dept||"천안시")} 해외 AI·스마트시티 박람회 참여기업의 <b>계약·고용 실적</b>을 분기마다 받고, <br>면담·기업행사·기부·네트워킹 기록까지 이어서 남깁니다. <br>기업 정보는 <b>이 PC에 암호화</b>되어 보관됩니다.</p>
+        <p class="year"><small>SINCE</small>${sinceYear()}</p>
+        <h1 class="hero-title">해외 박람회 참여기업<br>성장 기록<span class="pt">.</span></h1>
+        <p class="hero-desc">${h(DB.settings.dept||"천안시")} 해외 AI·스마트시티 박람회 참여기업의 <b>계약·고용 실적</b>을 해마다 이어서 기록하고, <br>면담·기업행사·기부·네트워킹까지 한곳에 남깁니다. <br>기업 정보는 <b>이 PC에 암호화</b>되어 보관됩니다.</p>
       </div>
       <div class="shapes" aria-hidden="true"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><i class="e"></i><i class="f"></i><i class="g"></i></div>
       <figure class="cover-photo"><img src="images/scewc-pavilion.jpg" alt="SCEWC 2026 천안관 참여기업 단체 사진(스페인 바르셀로나 피라 그란비아)" width="437" height="242"><figcaption><b>SCEWC 2026</b> 천안관 · Fira Barcelona</figcaption></figure>
