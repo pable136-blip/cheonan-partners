@@ -718,7 +718,7 @@ function refreshEmp(){
   box.innerHTML=list.length?list.map(y=>`<label class="emp-row"><span>${h(y)}년</span><input type="number" min="0" step="1" inputmode="numeric" data-y="${h(y)}" value="${h(empState[y]??"")}" placeholder="명"></label>`).join(""):`<span class="small muted">참여 연도를 체크하면 연도별 칸이 생깁니다</span>`;
 }
 function companyChip(id){const c=byId(DB.companies,id);return c?`<button type="button" class="chip blue chip-link" data-act="openCompany" data-id="${h(id)}" title="기업 정보 보기">${h(c.name)}</button>`:`<span class="chip">(삭제된 기업)</span>`}
-function fmtYears(a){return (a||[]).length?[...a].sort().map(y=>y+"년").join(", "):""}
+function fmtYears(a){return (a||[]).length?[...a].map(Number).sort((x,y)=>y-x).map(y=>y+"년").join(", "):""}  // 최근 연도가 앞
 function fmtEmp(o){const e=Object.entries(o||{}).filter(([,v])=>v!==""&&v!=null).sort(([a],[b])=>a.localeCompare(b));return e.map(([y,v])=>`${y}년 ${fmt(v)}명`).join(" · ")}
 function moreFieldsHTML(defs,value){
   const more=defs.filter(f=>f.more);if(!more.length)return"";
