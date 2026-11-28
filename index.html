@@ -233,6 +233,15 @@ tr.click:hover td{background:#FAF9FF}
 .hs:focus-visible,.hm:focus-visible{outline:3px solid var(--lav);outline-offset:2px}
 @media (max-width:900px){.shapes{opacity:.35}.cover-text{max-width:none;padding-right:40px}}
 @media (max-width:640px){nav.tabs button{white-space:nowrap;flex:none}.hero-stats{grid-template-columns:1fr}.cover{min-height:0}.cover-text{padding:34px 24px 84px}.year{font-size:54px}.hero-title{font-size:30px}.hero-desc br{display:none}.shapes .a,.shapes .d,.shapes .e{display:none}.shapes .b{right:-60px;top:20px}.shapes .c{right:10px;top:90px}}
+
+/* 입력창의 접어 둔 선택 항목 */
+details.morefields{margin-top:16px;border-top:1px solid var(--line);padding-top:4px}
+details.morefields>summary{list-style:none;cursor:pointer;padding:10px 0;font-size:14px;font-weight:700;color:var(--violet-dark);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+details.morefields>summary::-webkit-details-marker{display:none}
+details.morefields>summary:before{content:"+";display:grid;place-items:center;width:20px;height:20px;border-radius:6px;background:var(--violet-soft);color:var(--violet-dark);font-weight:800}
+details.morefields[open]>summary:before{content:"−"}
+details.morefields>summary small{font-weight:500;color:var(--text-dim);font-size:12.5px}
+details.morefields .fgrid{margin-top:8px}
 </style>
 </head>
 <body>
@@ -310,17 +319,18 @@ const EXPO_FIELDS = [
   {k:"contractUsd",label:"계약액(US$)",type:"number",lv:"int",hint:"실제로 체결한 계약 금액, 달러 그대로"},
   {k:"memo",label:"결과 메모",type:"textarea",wide:true}
 ];
+/* 활동기록: 기본은 구분·제목·내용만. 나머지는 '더 입력하기'에 접어 둔다(more:true) */
 const ACT_FIELDS = [
   {k:"type",label:"구분",type:"select",options:ACT_TYPES,req:true},
-  {k:"date",label:"날짜",type:"date",req:true},
   {k:"title",label:"제목",req:true,wide:true,hint:"예: ○○기업 대표 면담 — 해외 실증 협의"},
-  {k:"companyIds",label:"관련 기업",type:"companies",wide:true},
-  {k:"place",label:"장소"},
-  {k:"attendees",label:"참석자",hint:"시: 과장, 주무관 / 기업: 대표 등"},
-  {k:"amount",label:"금액(만원)",type:"number",hint:"기부·후원 금액 등 해당 시"},
-  {k:"level",label:"기록 공개 범위",type:"select",options:[["int","내부"],["sec","대외비"],["pub","공개"]]},
   {k:"content",label:"내용",type:"textarea",wide:true,hint:"주요 논의, 기업 요청사항, 시 답변"},
-  {k:"followups",label:"후속조치",type:"followups",wide:true}
+  {k:"date",label:"날짜",type:"date",more:true,hint:"비워 두면 오늘"},
+  {k:"level",label:"기록 공개 범위",type:"select",more:true,options:[["int","내부"],["sec","대외비"],["pub","공개"]]},
+  {k:"amount",label:"금액(만원)",type:"number",more:true,hint:"기부·후원 금액 등 해당 시"},
+  {k:"companyIds",label:"관련 기업",type:"companies",wide:true,more:true},
+  {k:"place",label:"장소",more:true},
+  {k:"attendees",label:"참석자",more:true,hint:"시: 과장, 주무관 / 기업: 대표 등"},
+  {k:"followups",label:"후속조치",type:"followups",wide:true,more:true}
 ];
 
 /* ===================== 상태 ===================== */
@@ -666,10 +676,18 @@ function fieldHTML(f,val){
   return `<div class="f${wide}">${lab}${inp}${hint}</div>`;
 }
 function fuRow(f={}){return `<div class="fu-row" data-fu="${h(f.id||uid())}"><input type="checkbox" title="완료" ${f.done?"checked":""}><input type="text" placeholder="할 일 (예: 실증 부지 자료 회신)" value="${h(f.text||"")}"><input type="date" value="${h(f.due||"")}" title="기한"><button type="button" class="btn sm danger" data-act="rmFu">삭제</button></div>`}
+// 접어 둔 선택 항목: 무엇이 들어 있는지 요약해 보여 주고, 기본값이 아닌 내용이 있으면 펼친다
+function moreFieldsHTML(defs,value){
+  const more=defs.filter(f=>f.more);if(!more.length)return"";
+  const bits=[];if(value.date)bits.push(value.date);const nc=(value.companyIds||[]).length;if(nc)bits.push(`관련 기업 ${nc}곳`);
+  const nf=(value.followups||[]).length;if(nf)bits.push(`후속조치 ${nf}건`);if(value.amount)bits.push(`${fmt(value.amount)}만원`);
+  const open=more.some(f=>{const v=value[f.k];if(f.k==="date"||f.k==="companyIds")return false;if(f.k==="level")return v&&v!=="int";return Array.isArray(v)?v.length:(v!==undefined&&v!=="")});
+  return `<details class="morefields"${open?" open":""}><summary>더 입력하기 <small>날짜·관련 기업·장소·참석자·금액·후속조치${bits.length?" — "+h(bits.join(" · ")):""}</small></summary><div class="fgrid">${more.map(f=>fieldHTML(f,value[f.k])).join("")}</div></details>`;
+}
 function openForm(title,defs,value,onSave,onDelete,extra=""){
   formCtx={defs,onSave,onDelete};
   document.getElementById("modalRoot").innerHTML=`<div class="ov" data-act="ovClose"><div class="modal" role="dialog" aria-modal="true"><h3>${h(title)}</h3>${extra}
-  <form id="mf" novalidate><div class="fgrid">${defs.map(f=>fieldHTML(f,value[f.k])).join("")}</div><div class="err" id="mfErr"></div>
+  <form id="mf" novalidate><div class="fgrid">${defs.filter(f=>!f.more).map(f=>fieldHTML(f,value[f.k])).join("")}</div>${moreFieldsHTML(defs,value)}<div class="err" id="mfErr"></div>
   <div class="actions">${onDelete?`<button type="button" class="btn danger" data-act="formDelete" style="margin-right:auto">삭제</button>`:""}<button type="button" class="btn" data-act="closeModal">취소</button><button class="btn pri">저장</button></div></form></div></div>`;
   const form=document.getElementById("mf");
   form.onsubmit=e=>{e.preventDefault();const out={};
@@ -716,6 +734,7 @@ function editReport(r,presetCompany){
 function editActivity(a,presetCompany){
   const isNew=!a;a=a||{type:"면담",date:today(),level:"int",companyIds:presetCompany?[presetCompany]:[],followups:[]};
   openForm(isNew?"활동 기록":"활동기록 편집",ACT_FIELDS,a,v=>{
+    if(!v.date)v.date=a.date||today();if(!v.level)v.level="int";
     if(isNew)DB.activities.push({id:uid(),createdAt:new Date().toISOString(),...v});else Object.assign(a,v,{updatedAt:new Date().toISOString()});
   },isNew?null:()=>{if(!confirm("이 기록을 삭제할까요?"))return;DB.activities=DB.activities.filter(x=>x!==a);closeModal();commit()});
 }
