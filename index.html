@@ -249,6 +249,12 @@ details.morefields>summary:before{content:"+";display:grid;place-items:center;wi
 details.morefields[open]>summary:before{content:"−"}
 details.morefields>summary small{font-weight:500;color:var(--text-dim);font-size:12.5px}
 details.morefields .fgrid{margin-top:8px}
+
+/* 연도별 직원 수 칸 */
+.emp-rows{display:flex;flex-wrap:wrap;gap:8px 14px;padding:4px 0}
+.emp-row{display:flex;align-items:center;gap:8px;background:var(--violet-soft);border-radius:12px;padding:6px 8px 6px 12px}
+.emp-row span{font-size:13px;font-weight:700;color:var(--violet-dark);white-space:nowrap}
+.emp-row input{width:100px!important;text-align:right}
 </style>
 </head>
 <body>
@@ -282,12 +288,12 @@ const COMPANY_FIELDS = [
   {k:"joinedYear",label:"참여 연도",type:"number",lv:"int",hint:"박람회에 처음 함께한 해, 예: 2025"},
   {k:"products",label:"주요 제품·서비스",type:"textarea",lv:"pub",wide:true},
   {k:"expoIds",label:"참가 박람회",type:"expos",wide:true,hint:"체크한 박람회의 참가 기업에 자동으로 들어갑니다"},
+  {k:"employeesByYear",label:"참여 당시 직원 수",type:"empByYear",lv:"int",wide:true,hint:"참가한 해마다 따로 적습니다. 고용이 얼마나 늘었는지 비교하는 기준값입니다"},
   {k:"contactName",label:"실무 담당자",lv:"sec",more:true},
   {k:"contactPhone",label:"담당자 연락처",type:"tel",lv:"sec",more:true},
   {k:"contactEmail",label:"담당자 이메일",type:"email",lv:"sec",more:true},
   {k:"address",label:"소재지",lv:"int",more:true},
   {k:"website",label:"홈페이지",type:"url",lv:"pub",more:true},
-  {k:"employeesBase",label:"참여 당시 직원 수(명)",type:"number",lv:"int",more:true,hint:"고용 증가를 비교하는 기준값"},
   {k:"consentPublic",label:"실적 공개 동의",type:"check",lv:"int",more:true,hint:"동의한 기업만 공개용 요약에 기업명과 개별 실적이 나옵니다"},
   {k:"memo",label:"내부 메모",type:"textarea",lv:"sec",wide:true,more:true}
 ];
@@ -426,7 +432,7 @@ function showSetup(){
     if(a.length<8){err.textContent="8자 이상으로 정해 주세요.";return}if(a!==b){err.textContent="두 암호가 다릅니다.";return}
     SALT=crypto.getRandomValues(new Uint8Array(16));KEY=await deriveKey(a,SALT);DB=DB||emptyDB();await persist();start()};
 }
-function migrate(d){d.settings=d.settings||{};d.companies=d.companies||[];d.expos=d.expos||[];d.reports=d.reports||[];d.activities=d.activities||[];d.pending=d.pending||[];d.expos.forEach(e=>{const old=[];[["pipelineAmount","상담·계약 추진액"],["consultAmount","상담액"],["contractAmount","계약액"]].forEach(([k,l])=>{if(e[k]!==undefined&&e[k]!==""&&e[k]!==null)old.push(`${l} ${e[k]}백만원`);delete e[k]});if(old.length)e.memo=((e.memo||"")+"\n[달러 전환 전 원화 입력] "+old.join(", ")).trim()});return d}
+function migrate(d){d.settings=d.settings||{};d.companies=d.companies||[];d.expos=d.expos||[];d.reports=d.reports||[];d.activities=d.activities||[];d.pending=d.pending||[];d.companies.forEach(c=>{if(c.employeesBase!==undefined){if(c.employeesBase!==""&&c.employeesBase!=null){const ey=d.expos.filter(e=>(e.companyIds||[]).includes(c.id)).map(e=>(e.start||"").slice(0,4)).filter(Boolean).sort()[0];const y=String(c.joinedYear||ey||new Date().getFullYear());c.employeesByYear=c.employeesByYear||{};if(c.employeesByYear[y]==null)c.employeesByYear[y]=Number(c.employeesBase)}delete c.employeesBase}});d.expos.forEach(e=>{const old=[];[["pipelineAmount","상담·계약 추진액"],["consultAmount","상담액"],["contractAmount","계약액"]].forEach(([k,l])=>{if(e[k]!==undefined&&e[k]!==""&&e[k]!==null)old.push(`${l} ${e[k]}백만원`);delete e[k]});if(old.length)e.memo=((e.memo||"")+"\n[달러 전환 전 원화 입력] "+old.join(", ")).trim()});return d}
 function start(){document.getElementById("lockRoot").innerHTML="";document.getElementById("lockBtn").hidden=!KEY;setSave(KEY?"🔐 암호화 저장됨":"저장됨(암호 미설정)");render();armIdle();inboxStart()}
 function armIdle(){if(!KEY)return;const reset=()=>{clearTimeout(idleTimer);idleTimer=setTimeout(lockNow,30*60*1000)};["click","keydown","mousemove"].forEach(ev=>document.addEventListener(ev,reset,{passive:true}));reset()}
 async function lockNow(){if(!KEY)return;clearTimeout(saveTimer);clearInterval(inboxTimer);inboxTimer=null;setInbox("");await persist();DB=null;KEY=null;SALT=null;reveal.clear();document.getElementById("app").innerHTML="";closeModal();boot()}
@@ -556,7 +562,7 @@ function viewCompanies(){
 function viewCompany(c){
   const s=companyStats(c.id), shown=reveal.has(c.id);
   const info=COMPANY_FIELDS.filter(f=>!["name","consentPublic","expoIds"].includes(f.k)).map(f=>{
-    let v=c[f.k];if(v===undefined||v==="")v=`<span class="muted">-</span>`;
+    let v=f.type==="empByYear"?fmtEmp(c[f.k]):c[f.k];if(v===undefined||v==="")v=`<span class="muted">-</span>`;
     else if(f.lv==="sec"&&!shown)v=`<span class="mask">••••••</span>`;
     else v=f.type==="url"&&/^https?:\/\//.test(v)?`<a href="${h(v)}" target="_blank" rel="noopener">${h(v)}</a>`:h(v);
     return `<div class="${f.wide?"wide":""}" style="${f.wide?"grid-column:1/-1":""}"><div class="k">${h(f.label)}${lvBadge(f.lv)}</div><div class="v">${v}</div></div>`}).join("");
@@ -570,7 +576,7 @@ function viewCompany(c){
   </div>
   <div class="kpis">
     <div class="kpi"><div class="l">누적 계약</div><div class="v">${fmt(s.sum.contracts)}<small>건</small></div><div class="s">${fmt(s.sum.contractAmount)}백만원</div></div>
-    <div class="kpi"><div class="l">누적 신규 고용</div><div class="v">${fmt(s.sum.newHires)}<small>명</small></div><div class="s">${s.employees!=null?`최근 총원 ${fmt(s.employees)}명`:""}${c.employeesBase?` / 참여 당시 ${fmt(c.employeesBase)}명`:""}</div></div>
+    <div class="kpi"><div class="l">누적 신규 고용</div><div class="v">${fmt(s.sum.newHires)}<small>명</small></div><div class="s">${s.employees!=null?`최근 총원 ${fmt(s.employees)}명`:""}${fmtEmp(c.employeesByYear)?` / 참여 당시 ${fmtEmp(c.employeesByYear)}`:""}</div></div>
     <div class="kpi"><div class="l">MOU·LOI</div><div class="v">${fmt(s.sum.mous)}<small>건</small></div><div class="s">해외 계약 ${fmt(s.sum.overseasContracts)}건</div></div>
     <div class="kpi"><div class="l">활동기록</div><div class="v">${s.acts.length}<small>건</small></div><div class="s">최근 ${s.lastContact||"-"}</div></div>
   </div>
@@ -660,7 +666,7 @@ function fieldHTML(f,val){
   const id="f_"+f.k, req=f.req?" required":"";
   const lab=`<label for="${id}">${h(f.label)}${f.req?' <span style="color:var(--accent)">*</span>':""}${lvBadge(f.lv)}</label>`;
   const hint=f.hint?`<span class="hint">${h(f.hint)}</span>`:"";
-  const wide=f.wide||["textarea","companies","expos"].includes(f.type)?" wide":"";
+  const wide=f.wide||["textarea","companies","expos","empByYear"].includes(f.type)?" wide":"";
   let inp;
   switch(f.type){
     case "textarea":inp=`<textarea id="${id}" name="${f.k}"${req}>${h(val??"")}</textarea>`;break;
@@ -668,14 +674,27 @@ function fieldHTML(f,val){
     case "check":inp=`<label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="${id}" name="${f.k}" ${val?"checked":""}> 예</label>`;break;
     case "period":inp=`<select id="${id}" name="${f.k}"${req}>${periods().map(p=>`<option value="${p}" ${p===val?"selected":""}>${periodLabel(p)}</option>`).join("")}</select>`;break;
     case "company":inp=`<select id="${id}" name="${f.k}"${req}><option value="">선택</option>${sortCompanies().map(c=>`<option value="${c.id}" ${c.id===val?"selected":""}>${h(c.name)}</option>`).join("")}</select>`;break;
+    case "empByYear":empState={...(val||{})};inp=`<div class="emp-rows" data-emp="${f.k}"></div>`;break;
     case "expos":{const set=new Set(val||[]);const list=[...DB.expos].sort((a,b)=>(b.start||"").localeCompare(a.start||""));
-      inp=`<div class="checks" data-multi="${f.k}">${list.map(e=>`<label><input type="checkbox" value="${e.id}" ${set.has(e.id)?"checked":""}> ${h(e.name)}${e.start?` <span class="muted small">${h(e.start.slice(0,4))}</span>`:""}</label>`).join("")||`<span class="small muted">등록된 박람회가 없습니다. 박람회 탭에서 먼저 추가하세요.</span>`}</div>`;break}
+      inp=`<div class="checks" data-multi="${f.k}">${list.map(e=>`<label><input type="checkbox" value="${e.id}" data-year="${h((e.start||"").slice(0,4))}" ${set.has(e.id)?"checked":""}> ${h(e.name)}${e.start?` <span class="muted small">${h(e.start.slice(0,4))}</span>`:""}</label>`).join("")||`<span class="small muted">등록된 박람회가 없습니다. 박람회 탭에서 먼저 추가하세요.</span>`}</div>`;break}
     case "companies":{const set=new Set(val||[]);inp=`<div class="checks" data-multi="${f.k}">${sortCompanies().map(c=>`<label><input type="checkbox" value="${c.id}" ${set.has(c.id)?"checked":""}> ${h(c.name)}</label>`).join("")||`<span class="small muted">먼저 기업을 등록하세요</span>`}</div>`;break}
     default:inp=`<input type="${f.type||"text"}" id="${id}" name="${f.k}" value="${h(val??"")}"${f.type==="number"?' step="any" inputmode="decimal"':""}${req}>`;
   }
   return `<div class="f${wide}">${lab}${inp}${hint}</div>`;
 }
 // 접어 둔 선택 항목: 무엇이 들어 있는지 요약해 보여 주고, 기본값이 아닌 내용이 있으면 펼친다
+/* 연도별 참여 당시 직원 수: 체크한 참가 박람회의 연도마다 칸을 만든다(이미 적은 연도는 유지) */
+let empState={};
+function readEmp(){document.querySelectorAll("[data-emp] input[data-y]").forEach(i=>{empState[i.dataset.y]=i.value===""?"":Number(i.value)})}
+function refreshEmp(){
+  const box=document.querySelector("[data-emp]");if(!box)return;readEmp();
+  const ys=new Set([...document.querySelectorAll('[data-multi="expoIds"] input:checked')].map(i=>i.dataset.year).filter(Boolean));
+  Object.entries(empState).forEach(([y,v])=>{if(v!==""&&v!=null)ys.add(y)});
+  if(!ys.size){const jy=document.querySelector('#mf [name="joinedYear"]')?.value;if(jy)ys.add(String(jy))}
+  const list=[...ys].sort();
+  box.innerHTML=list.length?list.map(y=>`<label class="emp-row"><span>${h(y)}년</span><input type="number" min="0" step="1" inputmode="numeric" data-y="${h(y)}" value="${h(empState[y]??"")}" placeholder="명"></label>`).join(""):`<span class="small muted">참가 박람회를 체크하면 연도별 칸이 생깁니다</span>`;
+}
+function fmtEmp(o){const e=Object.entries(o||{}).filter(([,v])=>v!==""&&v!=null).sort(([a],[b])=>a.localeCompare(b));return e.map(([y,v])=>`${y}년 ${fmt(v)}명`).join(" · ")}
 function moreFieldsHTML(defs,value){
   const more=defs.filter(f=>f.more);if(!more.length)return"";
   const bits=[];if(value.date)bits.push(value.date);const nc=(value.companyIds||[]).length;if(nc)bits.push(`관련 기업 ${nc}곳`);
@@ -692,6 +711,7 @@ function openForm(title,defs,value,onSave,onDelete,extra=""){
   const form=document.getElementById("mf");
   form.onsubmit=e=>{e.preventDefault();const out={};
     for(const f of defs){
+      if(f.type==="empByYear"){readEmp();const o={};Object.entries(empState).forEach(([y,v])=>{if(v!==""&&v!=null&&Number.isFinite(Number(v)))o[y]=Number(v)});out[f.k]=o;continue}
       if(f.type==="companies"||f.type==="expos"){out[f.k]=[...form.querySelectorAll(`[data-multi="${f.k}"] input:checked`)].map(x=>x.value);continue}
       const el=form.elements[f.k];if(!el)continue;
       if(f.type==="check")out[f.k]=el.checked;
@@ -700,6 +720,7 @@ function openForm(title,defs,value,onSave,onDelete,extra=""){
       if(f.req&&(out[f.k]===""||out[f.k]==null)){document.getElementById("mfErr").textContent=`‘${f.label}’을(를) 입력하세요.`;el.focus();return}
     }
     if(onSave(out)!==false){closeModal();commit()}};
+  if(form.querySelector("[data-emp]")){refreshEmp();form.addEventListener("change",e=>{if(e.target.closest('[data-multi="expoIds"]')||e.target.name==="joinedYear")refreshEmp()})}
   setTimeout(()=>form.querySelector("input,select,textarea")?.focus(),30);
 }
 
@@ -984,7 +1005,7 @@ function exportCSV(k){
   const inc=document.getElementById("incSec")?.checked;
   if(inc&&!confirm("대외비 항목을 포함합니다. 파일을 외부로 보내지 마세요."))return;
   let cols,rows;
-  if(k==="companies"){cols=COMPANY_FIELDS.filter(f=>inc||f.lv!=="sec");rows=sortCompanies().map(c=>cols.map(f=>f.type==="check"?(c[f.k]?"Y":"N"):f.type==="expos"?DB.expos.filter(e=>(e.companyIds||[]).includes(c.id)).map(e=>e.name):c[f.k]))}
+  if(k==="companies"){cols=COMPANY_FIELDS.filter(f=>inc||f.lv!=="sec");rows=sortCompanies().map(c=>cols.map(f=>f.type==="check"?(c[f.k]?"Y":"N"):f.type==="expos"?DB.expos.filter(e=>(e.companyIds||[]).includes(c.id)).map(e=>e.name):f.type==="empByYear"?fmtEmp(c[f.k]):c[f.k]))}
   else if(k==="reports"){cols=[{label:"기업"},...REPORT_FIELDS.filter(f=>f.k!=="companyId"&&(inc||f.lv!=="sec"))];rows=[...DB.reports].sort((a,b)=>a.period.localeCompare(b.period)).map(r=>[cname(r.companyId),...cols.slice(1).map(f=>f.k==="period"?periodLabel(r.period):r[f.k])])}
   else{const list=DB.activities.filter(a=>inc||a.level!=="sec").sort((a,b)=>a.date.localeCompare(b.date));
     cols=[{label:"날짜"},{label:"구분"},{label:"제목"},{label:"관련 기업"},{label:"장소"},{label:"참석자"},{label:"금액(만원)"},{label:"내용"},{label:"공개범위"}];
