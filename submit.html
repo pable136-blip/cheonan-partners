@@ -40,8 +40,31 @@ input[type=checkbox]{accent-color:var(--sage-dark)}
 .btn.pri:hover{background:#000}
 .btn:disabled{opacity:.5;cursor:wait}
 .btn.sm{padding:5px 12px;font-size:13px}
-.news{border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:12px;position:relative;background:#FCFBF8}
-.news .rm{position:absolute;top:12px;right:12px}
+.g3{grid-template-columns:repeat(3,1fr)}
+.f label small{font-weight:400;color:var(--text-dim);margin-left:2px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.head h2{margin:0}
+.core{grid-template-columns:repeat(4,1fr)}
+.core input{font-size:20px;font-weight:500;padding:12px 14px;text-align:right;font-variant-numeric:tabular-nums}
+.consent{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.consent small{color:var(--text-dim)}
+details.more{padding:0}
+details.more>summary{list-style:none;cursor:pointer;padding:20px 28px;display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary:before{content:"+";display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);font-weight:400;color:var(--sage-dark);transition:transform .2s}
+details.more[open]>summary:before{content:"−"}
+details.more>summary small{font-weight:400;font-size:13px;color:var(--text-dim)}
+details.more>summary:hover:before{border-color:var(--sage);background:var(--sage-soft)}
+details.more[open]{padding:0 28px 26px}
+details.more[open]>summary{padding:20px 0 18px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+details.more .grid{margin-top:18px}
+.sub-h{font-size:13px;font-weight:500;color:#55514A;margin:20px 0 8px}
+.sub-h small{color:var(--text-dim);font-weight:400;margin-left:4px}
+.news{display:grid;grid-template-columns:130px 150px 1fr 120px auto;gap:8px;align-items:center;margin-bottom:8px}
+.news .rm{padding:8px 11px;color:var(--text-dim)}
+@media (max-width:640px){.g3{grid-template-columns:1fr 1fr}.g3 .f:first-child{grid-column:1/-1}.core{grid-template-columns:1fr 1fr}
+  .news{grid-template-columns:1fr 1fr auto;padding:12px;border:1px solid var(--line);border-radius:12px}.news [data-n=title]{grid-column:1/-1;grid-row:2}.news [data-n=amount]{grid-column:1/3;grid-row:3}
+  details.more>summary{padding:18px 20px}details.more[open]{padding:0 20px 22px}.card{padding:22px 20px}}
 .actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;align-items:center;margin-top:8px}
 .err{color:var(--accent);font-size:14px;margin-right:auto}
 .done{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--sage);border-radius:16px;padding:26px 28px;margin-top:22px;box-shadow:0 10px 30px rgba(40,36,28,.05)}
@@ -55,52 +78,46 @@ input[type=checkbox]{accent-color:var(--sage-dark)}
 <div class="wrap">
 <header>
   <h1>박람회 참여기업 분기 실적 제출</h1>
-  <p id="sub">천안시 해외 AI·스마트시티 박람회 참여기업이 분기별 성과를 알려 주시는 양식입니다. 약 5분 걸립니다.</p>
+  <p id="sub">천안시 해외 AI·스마트시티 박람회 참여기업의 분기 성과를 알려 주시는 양식입니다. <b>1분이면 충분합니다.</b></p>
 </header>
 <div class="safe" id="safeMsg">🔒 입력하신 내용은 <b>인터넷으로 전송되지 않습니다.</b> 마지막에 만들어지는 파일을 담당자에게 직접 보내 주시면 되고, 다른 기업은 이 내용을 볼 수 없습니다.</div>
 
 <form id="sf" novalidate>
 <div class="card">
-  <h2>1. 기업 정보</h2>
-  <div class="grid">
+  <div class="grid g3">
     <div class="f"><label>기업명 <span class="req">*</span></label><input type="text" name="companyName" required></div>
-    <div class="f"><label>기준 분기 <span class="req">*</span></label><select name="period" id="period"></select><span class="hint">해당 분기(3개월) 동안의 실적을 적어 주세요</span></div>
-    <div class="f"><label>작성자</label><input type="text" name="c_name" placeholder="성명·직위"></div>
-    <div class="f"><label>연락처</label><input type="tel" name="c_phone"></div>
-    <div class="f"><label>이메일</label><input type="email" name="c_email"></div>
+    <div class="f"><label>기준 분기 <span class="req">*</span></label><select name="period" id="period"></select></div>
+    <div class="f"><label>작성자</label><input type="text" name="c_name" placeholder="성함"></div>
   </div>
 </div>
 
 <div class="card">
-  <h2>2. 분기 실적</h2>
-  <p class="desc">해당 사항이 없으면 0 또는 빈칸으로 두세요. 금액은 <b>백만원</b> 단위입니다(예: 1억 5천만원 → 150).</p>
+  <div class="head"><h2>이번 분기 실적</h2><button type="button" class="btn sm" id="zeroBtn">실적 없음 (모두 0)</button></div>
+  <p class="desc">3개월 동안의 실적만 적어 주세요. 금액은 <b>백만원</b> 단위입니다(1억 5천만원 → 150).</p>
+  <div class="grid core">
+    <div class="f"><label>계약 건수</label><input type="number" min="0" step="1" name="contracts" inputmode="numeric" placeholder="0"></div>
+    <div class="f"><label>계약 금액 <small>백만원</small></label><input type="number" min="0" step="any" name="contractAmount" inputmode="decimal" placeholder="0"></div>
+    <div class="f"><label>그중 해외 계약</label><input type="number" min="0" step="1" name="overseasContracts" inputmode="numeric" placeholder="0"></div>
+    <div class="f"><label>신규 고용 <small>명</small></label><input type="number" min="0" step="1" name="newHires" inputmode="numeric" placeholder="0"></div>
+  </div>
+  <label class="check consent"><input type="checkbox" name="consentPublic"> <span>시 홍보자료에 <b>기업명과 계약·고용 건수</b>를 공개해도 됩니다. <small>(동의하지 않으면 전체 합계에만 반영됩니다)</small></span></label>
+</div>
+
+<details class="card more" id="more">
+  <summary><span>더 알려 주실 내용</span> <small>선택 · 있을 때만</small></summary>
   <div class="grid">
-    <div class="f"><label>계약 건수</label><input type="number" min="0" step="1" name="contracts"></div>
-    <div class="f"><label>계약 금액(백만원)</label><input type="number" min="0" step="any" name="contractAmount"></div>
-    <div class="f"><label>그중 해외 계약 건수</label><input type="number" min="0" step="1" name="overseasContracts"></div>
-    <div class="f"><label>해외 계약·협의 국가</label><input type="text" name="overseasCountries" placeholder="예: 스페인, 베트남"></div>
     <div class="f"><label>MOU·협약 건수</label><input type="number" min="0" step="1" name="mous"></div>
-    <div class="f"><label>신규 고용(명)</label><input type="number" min="0" step="1" name="newHires"><span class="hint">해당 분기에 새로 채용한 인원</span></div>
-    <div class="f"><label>분기말 총 직원 수(명)</label><input type="number" min="0" step="1" name="totalEmployees"></div>
-    <div class="f"><label>투자 유치(백만원)</label><input type="number" min="0" step="any" name="investment"></div>
-    <div class="f"><label>분기 매출(백만원)</label><input type="number" min="0" step="any" name="revenue"><span class="hint">선택 사항</span></div>
-    <div class="f wide"><label>특허·인증·수상</label><textarea name="certifications" placeholder="예: GS인증 1등급 획득(9월)"></textarea></div>
-    <div class="f wide"><label>박람회 연계 성과</label><textarea name="expoRelated" placeholder="박람회에서 만난 바이어·기관과의 후속 진행 상황"></textarea></div>
+    <div class="f"><label>투자 유치 <small>백만원</small></label><input type="number" min="0" step="any" name="investment"></div>
+    <div class="f"><label>분기말 총 직원 수 <small>명</small></label><input type="number" min="0" step="1" name="totalEmployees"></div>
+    <div class="f"><label>분기 매출 <small>백만원</small></label><input type="number" min="0" step="any" name="revenue"></div>
+    <div class="f wide"><label>해외 계약·협의 국가</label><input type="text" name="overseasCountries" placeholder="예: 스페인, 베트남"></div>
+    <div class="f wide"><label>박람회 이후 진행 상황</label><textarea name="expoRelated" rows="2" placeholder="예: 바르셀로나에서 만난 ○○시와 실증 협의 중"></textarea></div>
   </div>
-</div>
-
-<div class="card">
-  <h2>3. 기업 소식 <span style="font-weight:500;color:var(--text-dim);font-size:14px">(선택)</span></h2>
-  <p class="desc">자체 행사, 기부·사회공헌, 수상, 주요 네트워킹 등 시에 알리고 싶은 소식을 적어 주세요.</p>
+  <div class="sub-h">기업 소식 <small>행사·기부·수상·인증 등</small></div>
   <div id="newsBox"></div>
   <button type="button" class="btn sm" id="addNews">+ 소식 추가</button>
-</div>
-
-<div class="card">
-  <h2>4. 건의사항 및 동의</h2>
-  <div class="f wide" style="margin-bottom:14px"><label>천안시에 바라는 점</label><textarea name="suggestions" placeholder="다음 박람회 참가, 실증 지원, 판로 등"></textarea></div>
-  <label class="check"><input type="checkbox" name="consentPublic"> <span>천안시 보도자료·홍보물에 <b>우리 기업명과 계약·고용 실적(건수·인원)</b>을 공개하는 데 동의합니다. 동의하지 않으면 전체 합계에만 반영되고, 매출·투자 금액과 연락처는 어떤 경우에도 공개되지 않습니다.</span></label>
-</div>
+  <div class="f wide" style="margin-top:18px"><label>천안시에 바라는 점</label><textarea name="suggestions" rows="2" placeholder="다음 박람회 참가, 실증 지원, 판로 등"></textarea></div>
+</details>
 
 <div class="actions no-print">
   <span class="err" id="err"></span>
@@ -134,27 +151,29 @@ const CODE=q.get("code")||"";
 if(q.get("name")){form.companyName.value=q.get("name");form.companyName.readOnly=true;form.companyName.style.background="#f3f4f6"}
 if(q.get("to"))document.getElementById("sub").insertAdjacentHTML("beforeend",`<br>보내실 곳: <b>${h(q.get("to"))}</b>`);
 
+// 소식 한 줄: 구분 · 날짜 · 내용 · (기부 등) 금액
 function newsRow(n={}){
-  return `<div class="news"><button type="button" class="btn sm rm" data-rm>삭제</button><div class="grid">
-  <div class="f"><label>구분</label><select data-n="type">${NEWS_TYPES.map(t=>`<option ${t===n.type?"selected":""}>${t}</option>`).join("")}</select></div>
-  <div class="f"><label>날짜</label><input type="date" data-n="date" value="${h(n.date||"")}"></div>
-  <div class="f"><label>금액(만원)</label><input type="number" min="0" step="any" data-n="amount" value="${h(n.amount??"")}" placeholder="기부 등 해당 시"></div>
-  <div class="f wide"><label>제목</label><input type="text" data-n="title" value="${h(n.title||"")}" placeholder="예: 지역 아동센터 AI 교육 기부"></div>
-  <div class="f wide"><label>내용</label><textarea data-n="content">${h(n.content||"")}</textarea></div></div></div>`;
+  return `<div class="news">
+  <select data-n="type" aria-label="구분">${NEWS_TYPES.map(t=>`<option ${t===n.type?"selected":""}>${t}</option>`).join("")}</select>
+  <input type="date" data-n="date" value="${h(n.date||"")}" aria-label="날짜">
+  <input type="text" data-n="title" value="${h(n.title||"")}" placeholder="예: 지역 아동센터 AI 교육 기부" aria-label="내용">
+  <input type="number" min="0" step="any" data-n="amount" value="${h(n.amount??"")}" placeholder="금액(만원)" aria-label="금액(만원)">
+  <button type="button" class="btn sm rm" data-rm aria-label="삭제">✕</button></div>`;
 }
+document.getElementById("zeroBtn").onclick=()=>{["contracts","contractAmount","overseasContracts","newHires"].forEach(k=>form[k].value=0);saveDraft()};
 document.getElementById("addNews").onclick=()=>document.getElementById("newsBox").insertAdjacentHTML("beforeend",newsRow({date:today()}));
 document.getElementById("newsBox").addEventListener("click",e=>{if(e.target.matches("[data-rm]")){e.target.closest(".news").remove();saveDraft()}});
 document.getElementById("printBtn").onclick=()=>print();
 
 const NUMS=["contracts","contractAmount","overseasContracts","mous","newHires","totalEmployees","investment","revenue"];
-const TEXTS=["overseasCountries","certifications","expoRelated","suggestions"];
+const TEXTS=["overseasCountries","expoRelated","suggestions"];
 function collect(){
   const report={};
   NUMS.forEach(k=>{const v=form[k].value;report[k]=v===""?"":Number(v)});
   TEXTS.forEach(k=>report[k]=form[k].value.trim());
   const news=[...document.querySelectorAll(".news")].map(b=>{const o={};b.querySelectorAll("[data-n]").forEach(el=>o[el.dataset.n]=el.type==="number"?(el.value===""?"":Number(el.value)):el.value.trim());return o}).filter(n=>n.title);
   return {format:"cxp-submission",v:1,companyCode:CODE,companyName:form.companyName.value.trim(),period:form.period.value,
-    contact:{name:form.c_name.value.trim(),phone:form.c_phone.value.trim(),email:form.c_email.value.trim()},
+    contact:{name:form.c_name.value.trim()},
     consentPublic:form.consentPublic.checked,report,news,submittedAt:new Date().toISOString()};
 }
 // 임시 저장(이 브라우저에만)
@@ -162,9 +181,11 @@ function saveDraft(){try{localStorage.setItem(DRAFT,JSON.stringify(collect()))}c
 function loadDraft(){let d;try{d=JSON.parse(localStorage.getItem(DRAFT))}catch(e){}if(!d)return;
   if(q.get("name")&&d.companyName!==q.get("name"))return;
   if(!q.get("name"))form.companyName.value=d.companyName||"";
-  form.c_name.value=d.contact?.name||"";form.c_phone.value=d.contact?.phone||"";form.c_email.value=d.contact?.email||"";
+  form.c_name.value=d.contact?.name||"";
   if(d.period===form.period.value){NUMS.concat(TEXTS).forEach(k=>{if(d.report&&d.report[k]!==undefined)form[k].value=d.report[k]});
     (d.news||[]).forEach(n=>document.getElementById("newsBox").insertAdjacentHTML("beforeend",newsRow(n)))}
+  // 선택 항목에 적어 둔 게 있으면 펼쳐서 보여 준다
+  if(["mous","investment","totalEmployees","revenue","overseasCountries","expoRelated","suggestions"].some(k=>form[k].value)||(d.news||[]).length)document.getElementById("more").open=true;
   form.consentPublic.checked=!!d.consentPublic;}
 loadDraft();
 let dt=null;form.addEventListener("input",()=>{clearTimeout(dt);dt=setTimeout(saveDraft,500)});

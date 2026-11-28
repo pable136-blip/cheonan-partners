@@ -885,7 +885,7 @@ const ACTIONS={
   editCompany:d=>editCompany(byId(DB.companies,d.id)),
   toggleReveal:d=>{reveal.has(d.id)?reveal.delete(d.id):reveal.add(d.id);render()},
   copyFormLink:d=>{const c=d.id&&byId(DB.companies,d.id);copy(formLink(c,prevQuarter(quarterOf())),c?`${c.name} 전용 제출 링크를 복사했습니다`:"공통 제출 링크를 복사했습니다")},
-  copyRequest:d=>{const c=byId(DB.companies,d.id);copy(`[${DB.settings.dept||"천안시"}] ${c.name} 담당자님, ${periodLabel(d.p)} 실적(계약·고용 등) 제출을 부탁드립니다.\n${inbox()&&inbox().url?"아래 양식에 입력하신 뒤 「제출하기」를 누르시면 담당자에게 바로 전달됩니다(약 5분 소요, 내용은 암호화되어 전송됩니다).":"아래 양식에 입력하신 뒤 만들어지는 파일을 회신해 주세요(약 5분 소요, 입력 내용은 인터넷으로 전송되지 않습니다)."}\n${formLink(c,d.p)}`,"요청 문구를 복사했습니다. 메일·메신저에 붙여 넣으세요")},
+  copyRequest:d=>{const c=byId(DB.companies,d.id);copy(`[${DB.settings.dept||"천안시"}] ${c.name} 담당자님, ${periodLabel(d.p)} 실적(계약·고용 등) 제출을 부탁드립니다.\n${inbox()&&inbox().url?"아래 양식에 입력하신 뒤 「제출하기」를 누르시면 담당자에게 바로 전달됩니다(약 1분 소요, 내용은 암호화되어 전송됩니다).":"아래 양식에 입력하신 뒤 만들어지는 파일을 회신해 주세요(약 1분 소요, 입력 내용은 인터넷으로 전송되지 않습니다)."}\n${formLink(c,d.p)}`,"요청 문구를 복사했습니다. 메일·메신저에 붙여 넣으세요")},
   newReport:d=>editReport(null,d.c),
   editReport:d=>editReport(byId(DB.reports,d.id)),
   newActivity:d=>editActivity(null,d.c),
