@@ -189,12 +189,40 @@ tr.click:hover td{background:rgba(255,255,255,.6)}
 /* 카드 머리: 알림창 머리처럼 옅은 띠 */
 .card>.row:first-child,.card>h3:first-child{margin:-24px -26px 18px;padding:16px 26px;background:rgba(214,240,230,.55);border-bottom:1px solid rgba(255,255,255,.8);border-radius:20px 20px 0 0}
 .card[style*="padding:0"]>.row:first-child{margin:0}
+
+/* 홈(소개) 화면 */
+.hero{max-width:880px;margin:10px auto 0}
+.hero-card{background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%);border:1px solid var(--glass-line);border-radius:24px;box-shadow:0 14px 40px rgba(18,92,74,.16),inset 0 1px 0 #fff;overflow:hidden}
+.hero-top{display:flex;align-items:center;gap:10px;padding:14px 26px;background:rgba(214,240,230,.6);border-bottom:1px solid rgba(255,255,255,.85);font-size:13px;font-weight:600;color:var(--teal-dark)}
+.hero-top .dot{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff 0 30%,#BFE6D7 31% 100%);box-shadow:0 1px 3px rgba(18,92,74,.25)}
+.hero-body{padding:38px 40px 40px}
+.eyebrow{margin:0 0 10px;font-size:11.5px;font-weight:700;letter-spacing:.32em;color:var(--teal)}
+.hero-title{margin:0;font-size:34px;line-height:1.38;font-weight:500;letter-spacing:-.035em;color:var(--teal-ink)}
+.hero-title b{color:var(--teal);font-weight:800}
+.hero-desc{margin:18px 0 0;font-size:15px;line-height:1.75;color:var(--text-dim)}
+.hero-desc b{color:var(--teal-dark);font-weight:700}
+.hero-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0}
+.hs{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:16px 20px;border-radius:999px;background:rgba(255,255,255,.82);border:1px solid #fff;box-shadow:0 6px 18px rgba(18,92,74,.1);transition:transform .15s,box-shadow .15s}
+.hs:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(18,92,74,.16)}
+.hs span{font-size:13px;color:var(--text-dim);font-weight:500}
+.hs b{font-size:24px;font-weight:600;color:var(--teal-dark);letter-spacing:-.03em}
+.hs b small{font-size:13px;font-weight:500;margin-left:2px;color:var(--text-dim)}
+.hs.warn b{color:#C0674E}
+.hero-menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.hm{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;column-gap:14px;align-items:center;padding:18px 20px;border-radius:18px;background:var(--glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--glass-line);box-shadow:0 6px 18px rgba(18,92,74,.08);transition:transform .15s,box-shadow .15s,background .15s}
+.hm:hover{transform:translateY(-2px);background:rgba(255,255,255,.9);box-shadow:0 12px 28px rgba(18,92,74,.15)}
+.hm .no{grid-row:1/3;font-size:12px;font-weight:700;color:var(--teal);letter-spacing:.08em}
+.hm b{font-size:16px;font-weight:700;color:var(--teal-ink)}
+.hm small{grid-column:2;font-size:12.5px;color:var(--text-dim);line-height:1.5}
+.hm .go{grid-row:1/3;grid-column:3;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--teal);font-weight:700;box-shadow:0 2px 6px rgba(18,92,74,.12)}
+.hs:focus-visible,.hm:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (max-width:640px){nav.tabs button{white-space:nowrap;flex:none}.hero-stats{grid-template-columns:1fr}.hs{padding:13px 20px}.hero-body{padding:28px 22px 30px}.hero-title{font-size:26px}.hero-title br,.hero-desc br{display:none}.hero-top{padding:12px 20px}}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap top-inner">
-  <div class="brand"><button class="homebtn" data-act="home" title="처음 화면(현황)으로" aria-label="홈">🏠 홈</button>
-  <h1><span class="hometitle" data-act="home" role="link" tabindex="0" title="처음 화면(현황)으로">참여기업 관리대장</span><small>해외 AI·스마트시티 박람회 참여기업</small></h1></div>
+  <div class="brand"><button class="homebtn" data-act="home" title="홈(소개 화면)으로" aria-label="홈">🏠 홈</button>
+  <h1><span class="hometitle" data-act="home" role="link" tabindex="0" title="홈(소개 화면)으로">참여기업 관리대장</span><small>해외 AI·스마트시티 박람회 참여기업</small></h1></div>
   <nav class="tabs" id="tabs"></nav>
 </div></header>
 <div class="privacy no-print"><div class="wrap">
@@ -291,7 +319,7 @@ function emptyDB(){
     companies:[],expos:[{id:uid(),name:"SCEWC 2025 (Smart City Expo World Congress)",city:"스페인 바르셀로나",start:"2025-11-04",end:"2025-11-06",booth:"천안시 참가 기업",companyIds:[],memo:"날짜·참가 형태를 실제와 맞게 고쳐 주세요."}],
     reports:[],activities:[]};
 }
-function loadUI(){try{return JSON.parse(localStorage.getItem(STORE_UI))||{tab:"dash"}}catch(e){return {tab:"dash"}}}
+function loadUI(){try{return JSON.parse(localStorage.getItem(STORE_UI))||{tab:"home"}}catch(e){return {tab:"home"}}}
 function saveUI(){try{localStorage.setItem(STORE_UI,JSON.stringify(UI))}catch(e){}}
 
 /* ===================== 유틸 ===================== */
@@ -387,10 +415,35 @@ const TABS=[["dash","현황"],["companies","기업"],["reports","실적"],["acti
 function render(){
   if(!DB)return;
   document.getElementById("tabs").innerHTML=TABS.map(([k,l])=>`<button class="${UI.tab===k?"on":""}" data-act="tab" data-k="${k}">${l}</button>`).join("");
-  const v={dash:viewDash,companies:viewCompanies,reports:viewReports,activities:viewActivities,expos:viewExpos,data:viewData}[UI.tab]||viewDash;
+  const v={home:viewHome,dash:viewDash,companies:viewCompanies,reports:viewReports,activities:viewActivities,expos:viewExpos,data:viewData}[UI.tab]||viewDash;
   document.getElementById("app").innerHTML=v();
 }
 
+/* 홈: 앱 소개와 바로가기 */
+const MENU=[["dash","현황","분기 실적 제출 현황과 누적 성과를 한눈에"],["companies","기업","참여기업 정보와 기업별 실적·기록"],["reports","실적","분기별 계약·고용 실적 입력과 제출파일 가져오기"],
+  ["activities","활동기록","면담·기업행사·기부·네트워킹과 후속조치"],["expos","박람회","SCEWC 등 박람회 참가 이력과 성과"],["data","자료관리","백업·엑셀·공개용 요약·자동 수신·보안"]];
+function viewHome(){
+  const P=prevQuarter(quarterOf());const active=DB.companies.filter(c=>c.status!=="종료");
+  const missing=active.filter(c=>!DB.reports.some(r=>r.companyId===c.id&&r.period===P)).length;
+  const fus=openFollowups().length,pend=(DB.pending||[]).length;
+  return `<section class="hero">
+    <div class="hero-card">
+      <div class="hero-top"><span class="dot"></span>${h(DB.settings.dept||"천안시")} · 해외 AI·스마트시티 박람회</div>
+      <div class="hero-body">
+        <p class="eyebrow">EXPO PARTNERS</p>
+        <h1 class="hero-title">박람회 <b>참여기업</b>의 성과를 <br><b>한곳에서</b> 관리합니다</h1>
+        <p class="hero-desc">SCEWC 등 해외 박람회에 함께 나간 기업의 <b>계약·고용 실적</b>을 분기마다 받고, <br>면담·기업행사·기부·네트워킹 기록까지 이어서 남깁니다. 기업 정보는 <b>이 PC에 암호화</b>되어 보관됩니다.</p>
+      </div>
+    </div>
+    <div class="hero-stats">
+      <button class="hs" data-act="tab" data-k="companies"><span>참여기업</span><b>${active.length}<small>곳</small></b></button>
+      <button class="hs" data-act="tab" data-k="dash"><span>${periodLabel(P)} 미제출</span><b>${missing}<small>곳</small></b></button>
+      <button class="hs" data-act="tab" data-k="activities"><span>남은 후속조치</span><b>${fus}<small>건</small></b></button>
+      ${pend?`<button class="hs warn" data-act="tab" data-k="reports"><span>확인 필요한 제출</span><b>${pend}<small>건</small></b></button>`:""}
+    </div>
+    <div class="hero-menu">${MENU.map(([k,l,d],i)=>`<button class="hm" data-act="tab" data-k="${k}"><span class="no">${String(i+1).padStart(2,"0")}</span><b>${l}</b><small>${d}</small><span class="go">→</span></button>`).join("")}</div>
+  </section>`;
+}
 function viewDash(){
   const P=UI.dashPeriod||prevQuarter(quarterOf());
   const active=DB.companies.filter(c=>c.status!=="종료");
@@ -921,7 +974,7 @@ async function changePw(){
 
 /* ===================== 이벤트 ===================== */
 const ACTIONS={
-  home:()=>{if(!DB)return;if(document.querySelector(".ov")&&!confirm("입력 중인 내용을 닫고 처음 화면으로 갈까요?"))return;closeModal();UI.tab="dash";UI.company=null;saveUI();render();scrollTo(0,0)},
+  home:()=>{if(!DB)return;if(document.querySelector(".ov")&&!confirm("입력 중인 내용을 닫고 처음 화면으로 갈까요?"))return;closeModal();UI.tab="home";UI.company=null;saveUI();render();scrollTo(0,0)},
   tab:d=>{UI.tab=d.k;if(d.k!=="companies")UI.company=null;saveUI();render();scrollTo(0,0)},
   lock:()=>lockNow(),
   noPassword:()=>{if(confirm("암호 없이 시작하면 이 PC를 쓰는 누구나 기업 정보를 볼 수 있습니다. 나중에 자료관리에서 암호를 설정할 수 있습니다.")){DB=DB||emptyDB();persist();start()}},
