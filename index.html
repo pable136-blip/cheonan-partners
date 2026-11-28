@@ -382,6 +382,8 @@ function periodLabel(p){if(!p)return"";let m=/^(\d{4})-H([12])$/.exec(p);if(m)re
 function periods(){const out=[];let p=periodOf();const stop="2024-H2";while(p!==stop&&out.length<30){out.push(p);p=prevPeriod(p)}return out}
 function byId(list,id){return list.find(x=>x.id===id)}
 function cname(id){const c=byId(DB.companies,id);return c?c.name:"(삭제된 기업)"}
+// 기업 목록용: 최근 참여 연도가 늦은 순 → 같은 해는 가나다순, 참여 연도가 없으면 맨 뒤
+function sortByYear(list){const ly=c=>Math.max(0,...(c.joinedYears||[]).map(Number));return [...list].sort((a,b)=>ly(b)-ly(a)||a.name.localeCompare(b.name,"ko"))}
 function sortCompanies(){return [...DB.companies].sort((a,b)=>a.name.localeCompare(b.name,"ko"))}
 function toast(msg){const t=document.createElement("div");t.className="toast";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
 function download(name,text,type="application/json"){const b=new Blob([text],{type});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
@@ -563,7 +565,7 @@ function actItem(a){
 function viewCompanies(){
   if(UI.company&&byId(DB.companies,UI.company))return viewCompany(byId(DB.companies,UI.company));
   const q=(UI.cq||"").trim().toLowerCase();
-  const list=sortCompanies().filter(c=>!q||[c.name,c.ceo,c.products].join(" ").toLowerCase().includes(q));
+  const list=sortByYear(DB.companies).filter(c=>!q||[c.name,c.ceo,c.products].join(" ").toLowerCase().includes(q));
   return `<div class="row" style="margin-bottom:12px"><h2 style="margin:0">참여기업 (${DB.companies.length})</h2><span class="spacer"></span>
     <input type="search" placeholder="기업명·제품 검색" value="${h(UI.cq||"")}" data-inp="cq" style="width:200px"><button class="btn pri" data-act="newCompany">+ 기업 등록</button></div>
   <div class="card" style="padding:0"><div class="tbl-wrap"><table><thead><tr><th>기업명</th><th>참여 연도</th><th>박람회</th><th>최근 실적</th><th class="num">누적 계약</th><th class="num">누적 신규고용</th><th>최근 접촉</th></tr></thead><tbody>
