@@ -568,14 +568,14 @@ function viewCompanies(){
   const list=sortByYear(DB.companies).filter(c=>!q||[c.name,c.ceo,c.products].join(" ").toLowerCase().includes(q));
   return `<div class="row" style="margin-bottom:12px"><h2 style="margin:0">참여기업 (${DB.companies.length})</h2><span class="spacer"></span>
     <input type="search" placeholder="기업명·제품 검색" value="${h(UI.cq||"")}" data-inp="cq" style="width:200px"><button class="btn pri" data-act="newCompany">+ 기업 등록</button></div>
-  <div class="card" style="padding:0"><div class="tbl-wrap"><table><thead><tr><th>기업명</th><th>참여 연도</th><th>박람회</th><th>최근 실적</th><th class="num">누적 계약</th><th class="num">누적 신규고용</th><th>최근 접촉</th></tr></thead><tbody>
+  <div class="card" style="padding:0"><div class="tbl-wrap"><table><thead><tr><th>기업명</th><th>참여 연도</th><th>박람회</th><th>최근 실적</th><th class="num">누적 계약</th><th class="num">누적 신규고용</th></tr></thead><tbody>
   ${list.map(c=>{const s=companyStats(c.id);return `<tr class="click" data-act="openCompany" data-id="${c.id}">
     <td><b>${h(c.name)}</b>${c.consentPublic?` <span class="chip grn" title="실적 공개 동의">공개동의</span>`:""}</td>
     <td>${(c.joinedYears||[]).length?h(fmtYears(c.joinedYears)):`<span class="muted">-</span>`}</td>
     <td class="small">${s.expos.map(e=>h(e.name.split(" (")[0])).join(", ")}</td>
     <td>${s.lastPeriod?periodLabel(s.lastPeriod):`<span class="muted">없음</span>`}</td>
     <td class="num">${fmt(s.sum.contracts)}건<div class="small muted">${fmt(s.sum.contractAmount)}백만원</div></td>
-    <td class="num">${fmt(s.sum.newHires)}명</td><td>${s.lastContact||`<span class="muted">-</span>`}</td></tr>`}).join("")}
+    <td class="num">${fmt(s.sum.newHires)}명</td></tr>`}).join("")}
   </tbody></table>${list.length?"":`<div class="empty">${DB.companies.length?"검색 결과가 없습니다":"‘+ 기업 등록’으로 참여기업을 추가하세요"}</div>`}</div></div>`;
 }
 
