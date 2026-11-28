@@ -72,12 +72,46 @@ details.more .grid{margin-top:18px}
 .check{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:#55514A}
 .check input{margin-top:5px}
 @media print{.no-print{display:none!important}body{background:#fff}.card{box-shadow:none}}
+
+/* ===== 테마: 민트 그라데이션 + 반투명 유리 카드 (알림창 느낌) ===== */
+:root{--mint-1:#CDEFE2;--mint-2:#9ED8C3;--mint-3:#74C5AB;--teal:#1E8A72;--teal-dark:#156B58;--teal-ink:#23483F;
+  --glass:rgba(255,255,255,.74);--glass-strong:rgba(255,255,255,.9);--glass-line:rgba(255,255,255,.85);
+  --sage:var(--teal);--sage-dark:var(--teal-dark);--sage-soft:#E3F5EE;--ink:var(--teal-ink);--text:var(--teal-ink);--text-dim:#5F7E76;--line:rgba(30,138,114,.16)}
+html{min-height:100%;background:radial-gradient(1200px 600px at 15% -10%,#E6F7F0 0%,transparent 60%),linear-gradient(165deg,var(--mint-1) 0%,var(--mint-2) 45%,var(--mint-3) 100%) var(--mint-3) no-repeat}
+body{background:transparent;color:var(--text)}
+.card,.kpis,.lock .box,.modal,.done{background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%);border:1px solid var(--glass-line);border-radius:20px;box-shadow:0 10px 34px rgba(18,92,74,.14),inset 0 1px 0 rgba(255,255,255,.9)}
+.btn{background:var(--glass-strong);border:1px solid rgba(255,255,255,.95);border-radius:999px;color:var(--teal-ink);box-shadow:0 2px 8px rgba(18,92,74,.08)}
+.btn:hover{border-color:var(--teal);color:var(--teal-dark)}
+.btn.pri{background:var(--teal);border-color:var(--teal);color:#fff;box-shadow:0 6px 16px rgba(30,138,114,.3)}
+.btn.pri:hover{background:var(--teal-dark);color:#fff}
+input[type=text],input[type=number],input[type=date],input[type=email],input[type=tel],input[type=password],input[type=search],input[type=url],select,textarea{background:rgba(255,255,255,.92);border:1px solid rgba(30,138,114,.18);border-radius:12px}
+input:focus,select:focus,textarea:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(30,138,114,.15)}
+input[type=checkbox]{accent-color:var(--teal)}
+.toast{background:var(--glass-strong);color:var(--teal-ink);border:1px solid #fff;border-radius:999px;box-shadow:0 10px 30px rgba(18,92,74,.2);font-weight:600}
+
+header:before{color:var(--teal);font-family:inherit;font-style:normal;font-weight:700;font-size:11px;letter-spacing:.32em;content:"EXPO PARTNERS"}
+header h1{color:var(--teal-ink);font-weight:500}
+header h1 b{color:var(--teal);font-weight:800}
+header p{color:var(--text-dim)}
+header p b{color:var(--teal-dark)}
+header:after{background:#fff;height:2px;border-radius:2px}
+.safe{background:var(--glass);border:1px solid #fff;color:var(--teal-ink);border-radius:18px;padding:13px 22px;box-shadow:0 6px 20px rgba(18,92,74,.1)}
+.safe b{color:var(--teal-dark)}
+.card h2{color:var(--teal-ink)}
+.core input{color:var(--teal-dark);font-weight:600}
+details.more>summary:before{background:#fff;border-color:#fff;color:var(--teal)}
+details.more[open]>summary{border-bottom-color:rgba(30,138,114,.14)}
+.consent{border-top-color:rgba(30,138,114,.14)}
+.news{background:transparent}
+.done{border-top:3px solid var(--teal)}
+.done h2{color:var(--teal-dark)}
+.actions{background:var(--glass);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid #fff;border-radius:999px;padding:8px 8px 8px 22px;box-shadow:0 10px 30px rgba(18,92,74,.15);margin-top:22px}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
-  <h1>박람회 참여기업 분기 실적 제출</h1>
+  <h1>박람회 참여기업 <b>분기 실적</b> 제출</h1>
   <p id="sub">천안시 해외 AI·스마트시티 박람회 참여기업의 분기 성과를 알려 주시는 양식입니다. <b>1분이면 충분합니다.</b></p>
 </header>
 <div class="safe" id="safeMsg">🔒 입력하신 내용은 <b>인터넷으로 전송되지 않습니다.</b> 마지막에 만들어지는 파일을 담당자에게 직접 보내 주시면 되고, 다른 기업은 이 내용을 볼 수 없습니다.</div>

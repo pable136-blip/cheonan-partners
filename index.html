@@ -140,6 +140,55 @@ input[type=checkbox]{accent-color:var(--sage-dark)}
 code{background:var(--surface-2);padding:1px 6px;border-radius:5px;font-size:12.5px}
 @media (max-width:640px){.wrap{padding:0 16px}.fu-row{grid-template-columns:auto 1fr}.fu-row input[type=date]{grid-column:2}.filters input[type=search]{width:100%}nav.tabs{margin-left:0;width:100%;overflow-x:auto;flex-wrap:nowrap}.kpi{border-right:0;border-bottom:1px solid var(--line)}.kpi .v{font-size:30px}.card{padding:20px}}
 @media print{header.top,.privacy,.no-print{display:none!important}body{background:#fff}.card,.kpis{box-shadow:none}}
+
+/* ===== 테마: 민트 그라데이션 + 반투명 유리 카드 (알림창 느낌) ===== */
+:root{--mint-1:#CDEFE2;--mint-2:#9ED8C3;--mint-3:#74C5AB;--teal:#1E8A72;--teal-dark:#156B58;--teal-ink:#23483F;
+  --glass:rgba(255,255,255,.74);--glass-strong:rgba(255,255,255,.9);--glass-line:rgba(255,255,255,.85);
+  --sage:var(--teal);--sage-dark:var(--teal-dark);--sage-soft:#E3F5EE;--ink:var(--teal-ink);--text:var(--teal-ink);--text-dim:#5F7E76;--line:rgba(30,138,114,.16)}
+html{min-height:100%;background:radial-gradient(1200px 600px at 15% -10%,#E6F7F0 0%,transparent 60%),linear-gradient(165deg,var(--mint-1) 0%,var(--mint-2) 45%,var(--mint-3) 100%) var(--mint-3) no-repeat}
+body{background:transparent;color:var(--text)}
+.card,.kpis,.lock .box,.modal,.done{background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%);border:1px solid var(--glass-line);border-radius:20px;box-shadow:0 10px 34px rgba(18,92,74,.14),inset 0 1px 0 rgba(255,255,255,.9)}
+.btn{background:var(--glass-strong);border:1px solid rgba(255,255,255,.95);border-radius:999px;color:var(--teal-ink);box-shadow:0 2px 8px rgba(18,92,74,.08)}
+.btn:hover{border-color:var(--teal);color:var(--teal-dark)}
+.btn.pri{background:var(--teal);border-color:var(--teal);color:#fff;box-shadow:0 6px 16px rgba(30,138,114,.3)}
+.btn.pri:hover{background:var(--teal-dark);color:#fff}
+.btn.link{background:none;border:0;box-shadow:none;border-radius:0;color:var(--teal-dark)}
+input[type=text],input[type=number],input[type=date],input[type=email],input[type=tel],input[type=password],input[type=search],input[type=url],select,textarea{background:rgba(255,255,255,.92);border:1px solid rgba(30,138,114,.18);border-radius:12px}
+input:focus,select:focus,textarea:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(30,138,114,.15)}
+input[type=checkbox]{accent-color:var(--teal)}
+.toast{background:var(--glass-strong);color:var(--teal-ink);border:1px solid #fff;border-radius:999px;box-shadow:0 10px 30px rgba(18,92,74,.2);font-weight:600}
+
+header.top{background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,.7)}
+.top h1:before{color:var(--teal);font-family:inherit;font-style:normal;font-weight:700;font-size:11px;letter-spacing:.32em;text-transform:uppercase;content:"EXPO PARTNERS"}
+.hometitle:hover{color:var(--teal)}
+.homebtn{background:var(--glass-strong);border:1px solid #fff;box-shadow:0 2px 8px rgba(18,92,74,.1)}
+.homebtn:before{background:var(--teal)}
+nav.tabs{background:rgba(255,255,255,.45);border:1px solid rgba(255,255,255,.7);border-radius:999px;padding:4px}
+nav.tabs button{border:0;border-radius:999px;padding:7px 15px;color:var(--text-dim)}
+nav.tabs button.on{background:#fff;color:var(--teal-dark);box-shadow:0 2px 8px rgba(18,92,74,.12)}
+.privacy{background:transparent;border-bottom:0;color:var(--teal-ink)}
+.privacy b{color:var(--teal-dark)}
+main{padding-top:24px}
+h2{color:var(--teal-ink)}
+.card h3,.row>h3{color:var(--teal-ink)}
+.kpis{gap:0}
+.kpi{border-right:1px solid rgba(30,138,114,.12)}
+.kpi:first-child:before{background:var(--teal)}
+.kpi .v{color:var(--teal-dark);font-weight:350}
+th{color:var(--text-dim)}
+th,td{border-bottom-color:rgba(30,138,114,.12)}
+tr.click:hover td{background:rgba(255,255,255,.6)}
+.chip{background:rgba(255,255,255,.8);color:var(--teal-ink)}
+.chip.blue,.chip.grn{background:#DDF3EA;color:var(--teal-dark)}
+.timeline li{border-left-color:rgba(30,138,114,.25)}
+.timeline li:before{background:var(--teal);box-shadow:0 0 0 3px rgba(255,255,255,.8)}
+.ov{background:rgba(21,107,88,.25)}
+.lock{background:linear-gradient(165deg,var(--mint-1),var(--mint-3))}
+.notice{background:rgba(255,255,255,.7);border:1px solid #fff;color:var(--teal-ink)}
+.notice.blue{background:#DDF3EA}
+/* 카드 머리: 알림창 머리처럼 옅은 띠 */
+.card>.row:first-child,.card>h3:first-child{margin:-24px -26px 18px;padding:16px 26px;background:rgba(214,240,230,.55);border-bottom:1px solid rgba(255,255,255,.8);border-radius:20px 20px 0 0}
+.card[style*="padding:0"]>.row:first-child{margin:0}
 </style>
 </head>
 <body>
