@@ -111,8 +111,8 @@ details.more[open]>summary{border-bottom-color:var(--line)}
 <body>
 <div class="wrap">
 <header>
-  <h1>박람회 참여기업 <b>분기 실적</b> 제출</h1>
-  <p id="sub">천안시 해외 AI·스마트시티 박람회 참여기업의 분기 성과를 알려 주시는 양식입니다. <b>1분이면 충분합니다.</b></p>
+  <h1>박람회 참여기업 <b>반기 실적</b> 제출</h1>
+  <p id="sub">천안시 해외 AI·스마트시티 박람회 참여기업의 반기 성과를 알려 주시는 양식입니다. <b>1분이면 충분합니다.</b></p>
 </header>
 <div class="safe" id="safeMsg">🔒 입력하신 내용은 <b>인터넷으로 전송되지 않습니다.</b> 마지막에 만들어지는 파일을 담당자에게 직접 보내 주시면 되고, 다른 기업은 이 내용을 볼 수 없습니다.</div>
 
@@ -120,14 +120,14 @@ details.more[open]>summary{border-bottom-color:var(--line)}
 <div class="card">
   <div class="grid g3">
     <div class="f"><label>기업명 <span class="req">*</span></label><input type="text" name="companyName" required></div>
-    <div class="f"><label>기준 분기 <span class="req">*</span></label><select name="period" id="period"></select></div>
+    <div class="f"><label>기준 반기 <span class="req">*</span></label><select name="period" id="period"></select></div>
     <div class="f"><label>작성자</label><input type="text" name="c_name" placeholder="성함"></div>
   </div>
 </div>
 
 <div class="card">
-  <div class="head"><h2>이번 분기 실적</h2><button type="button" class="btn sm" id="zeroBtn">실적 없음 (모두 0)</button></div>
-  <p class="desc">3개월 동안의 실적만 적어 주세요. 금액은 <b>백만원</b> 단위입니다(1억 5천만원 → 150).</p>
+  <div class="head"><h2>이번 반기 실적</h2><button type="button" class="btn sm" id="zeroBtn">실적 없음 (모두 0)</button></div>
+  <p class="desc">6개월 동안의 실적만 적어 주세요. 금액은 <b>백만원</b> 단위입니다(1억 5천만원 → 150).</p>
   <div class="grid core">
     <div class="f"><label>계약 건수</label><input type="number" min="0" step="1" name="contracts" inputmode="numeric" placeholder="0"></div>
     <div class="f"><label>계약 금액 <small>백만원</small></label><input type="number" min="0" step="any" name="contractAmount" inputmode="decimal" placeholder="0"></div>
@@ -142,8 +142,8 @@ details.more[open]>summary{border-bottom-color:var(--line)}
   <div class="grid">
     <div class="f"><label>MOU·LOI 건수</label><input type="number" min="0" step="1" name="mous"></div>
     <div class="f"><label>투자 유치 <small>백만원</small></label><input type="number" min="0" step="any" name="investment"></div>
-    <div class="f"><label>분기말 총 직원 수 <small>명</small></label><input type="number" min="0" step="1" name="totalEmployees"></div>
-    <div class="f"><label>분기 매출 <small>백만원</small></label><input type="number" min="0" step="any" name="revenue"></div>
+    <div class="f"><label>반기말 총 직원 수 <small>명</small></label><input type="number" min="0" step="1" name="totalEmployees"></div>
+    <div class="f"><label>반기 매출 <small>백만원</small></label><input type="number" min="0" step="any" name="revenue"></div>
     <div class="f wide"><label>해외 계약·협의 국가</label><input type="text" name="overseasCountries" placeholder="예: 스페인, 베트남"></div>
     <div class="f wide"><label>박람회 이후 진행 상황</label><textarea name="expoRelated" rows="2" placeholder="예: 바르셀로나에서 만난 ○○시와 실증 협의 중"></textarea></div>
   </div>
@@ -171,14 +171,16 @@ const DRAFT="cxp.submit.draft";
 const form=document.getElementById("sf");
 const NEWS_TYPES=["기업행사","기부·사회공헌","수상·인증","네트워킹","기타"];
 function h(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function quarterOf(d=new Date()){return d.getFullYear()+"-Q"+(Math.floor(d.getMonth()/3)+1)}
-function prevQuarter(p){let [y,qq]=p.split("-Q").map(Number);qq--;if(qq<1){qq=4;y--}return y+"-Q"+qq}
-function periodLabel(p){const [y,qq]=p.split("-Q");return y+"년 "+qq+"분기"}
+// 실적 기간은 반기: YYYY-H1(상반기 1~6월), YYYY-H2(하반기 7~12월)
+function periodOf(d=new Date()){return d.getFullYear()+"-H"+(d.getMonth()<6?1:2)}
+function prevPeriod(p){let [y,n]=p.split("-H").map(Number);return n===2?y+"-H1":(y-1)+"-H2"}
+function toHalf(p){const m=/^(\d{4})-Q([1-4])$/.exec(p||"");return m?m[1]+"-H"+(m[2]<=2?1:2):p}
+function periodLabel(p){const [y,n]=p.split("-H");return y+"년 "+(n==="1"?"상반기":"하반기")}
 function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 
-// 분기 목록
-(function(){const sel=document.getElementById("period");let p=quarterOf();const want=q.get("period")||prevQuarter(quarterOf());
-  for(let i=0;i<12;i++){sel.insertAdjacentHTML("beforeend",`<option value="${p}" ${p===want?"selected":""}>${periodLabel(p)}</option>`);p=prevQuarter(p)}})();
+// 반기 목록
+(function(){const sel=document.getElementById("period");let p=periodOf();const want=toHalf(q.get("period"))||prevPeriod(periodOf());
+  for(let i=0;i<6;i++){sel.insertAdjacentHTML("beforeend",`<option value="${p}" ${p===want?"selected":""}>${periodLabel(p)}</option>`);p=prevPeriod(p)}})();
 
 // 링크로 받은 기업명은 고정
 const CODE=q.get("code")||"";
@@ -264,7 +266,7 @@ form.onsubmit=async e=>{e.preventDefault();const d=validate();if(!d)return;
   try{const id=await sendDirect(d);
     const done=document.getElementById("done");done.hidden=false;
     done.innerHTML=`<h2>✔ 제출했습니다</h2><p><b>${h(d.companyName)}</b>의 ${h(periodLabel(d.period))} 실적이 ${q.get("to")?`<b>${h(q.get("to"))}</b>에게`:"천안시 담당자에게"} 전달되었습니다.</p>
-    <p style="font-size:13.5px;color:var(--text-dim)">접수번호 ${h(String(id).slice(0,8))} · 내용을 고치려면 같은 분기로 다시 제출하시면 최신 내용으로 바뀝니다. 보관용 사본이 필요하면 「인쇄·PDF」를 누르세요.</p>`;
+    <p style="font-size:13.5px;color:var(--text-dim)">접수번호 ${h(String(id).slice(0,8))} · 내용을 고치려면 같은 반기로 다시 제출하시면 최신 내용으로 바뀝니다. 보관용 사본이 필요하면 「인쇄·PDF」를 누르세요.</p>`;
     done.scrollIntoView({behavior:"smooth"});
   }catch(ex){console.error(ex);
     document.getElementById("err").textContent="바로 제출하지 못했습니다("+ex.message+"). 대신 파일로 저장합니다.";saveFile(d);
@@ -279,7 +281,7 @@ function saveFile(d){
   const done=document.getElementById("done");done.hidden=false;
   done.innerHTML=`<h2>✔ 제출 파일을 만들었습니다</h2>
   <p>다운로드 폴더의 <b>${h(fname)}</b> 파일을 ${q.get("to")?`<b>${h(q.get("to"))}</b>에게`:"천안시 담당자에게"} 이메일 등으로 보내 주세요.</p>
-  <p style="font-size:13.5px;color:var(--text-dim)">파일이 보이지 않으면 브라우저의 다운로드 목록을 확인하세요. 입력 내용은 이 PC 브라우저에 임시 저장되어 있어 다음 분기에 담당자 정보가 자동으로 채워집니다.</p>
+  <p style="font-size:13.5px;color:var(--text-dim)">파일이 보이지 않으면 브라우저의 다운로드 목록을 확인하세요. 입력 내용은 이 PC 브라우저에 임시 저장되어 있어 다음 반기에 담당자 정보가 자동으로 채워집니다.</p>
   <button type="button" class="btn sm" id="clearDraft">이 PC의 임시 저장 지우기</button>`;
   document.getElementById("clearDraft").onclick=()=>{try{localStorage.removeItem(DRAFT)}catch(e){}alert("임시 저장을 지웠습니다.")};
   done.scrollIntoView({behavior:"smooth"});
