@@ -384,7 +384,8 @@ function byId(list,id){return list.find(x=>x.id===id)}
 function cname(id){const c=byId(DB.companies,id);return c?c.name:"(삭제된 기업)"}
 // 기업 목록용: 최근 참여 연도가 늦은 순 → 같은 해는 가나다순, 참여 연도가 없으면 맨 뒤
 // 박람회는 최근 것이 앞
-function exposNewest(list){return [...list].sort((a,b)=>(b.start||"").localeCompare(a.start||""))}
+const expoKey=e=>e.start||((e.name||"").match(/20\d\d/)||[""])[0];  // 시작일이 없으면 이름 속 연도로
+function exposNewest(list){return [...list].sort((a,b)=>expoKey(b).localeCompare(expoKey(a)))}
 function sortByYear(list){const ly=c=>Math.max(0,...(c.joinedYears||[]).map(Number));return [...list].sort((a,b)=>ly(b)-ly(a)||a.name.localeCompare(b.name,"ko"))}
 function sortCompanies(){return [...DB.companies].sort((a,b)=>a.name.localeCompare(b.name,"ko"))}
 function toast(msg){const t=document.createElement("div");t.className="toast";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
