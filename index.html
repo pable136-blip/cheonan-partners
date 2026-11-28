@@ -491,24 +491,25 @@ function companyStats(cid){
 }
 
 /* ===================== 화면 ===================== */
-const TABS=[["dash","현황"],["companies","기업"],["reports","실적"],["activities","활동기록"],["expos","박람회"],["archive","아카이브"],["data","자료관리"]];
+const TABS=[["expos","박람회"],["companies","기업"],["reports","실적"],["activities","활동기록"],["archive","아카이브"],["data","자료관리"]];
 function render(){
   if(!DB)return;
   document.getElementById("tabs").innerHTML=TABS.map(([k,l])=>`<button class="${UI.tab===k?"on":""}" data-act="tab" data-k="${k}">${l}</button>`).join("");
-  const v={home:viewHome,dash:viewDash,companies:viewCompanies,reports:viewReports,activities:viewActivities,expos:viewExpos,archive:viewArchive,data:viewData}[UI.tab]||viewDash;
+  if(UI.tab==="dash")UI.tab="reports";  // 예전 현황 탭은 실적 탭으로
+  const v={home:viewHome,companies:viewCompanies,reports:viewReports,activities:viewActivities,expos:viewExpos,archive:viewArchive,data:viewData}[UI.tab]||viewHome;
   document.getElementById("app").innerHTML=v();
 }
 
 /* 홈: 앱 소개와 바로가기 */
-const MENU=[["dash","현황","반기 실적 제출 현황과 누적 성과를 한눈에"],["companies","기업","참여기업 정보와 기업별 실적·기록"],["reports","실적","반기별 계약·고용 실적 입력과 제출파일 가져오기"],
-  ["activities","활동기록","면담·기업행사·기부·네트워킹 기록"],["expos","박람회","SCEWC 등 박람회 참가 이력과 성과"],["archive","아카이브","사진·보도자료·영상 모아 보기"],["data","자료관리","백업·엑셀·공개용 요약·자동 수신·보안"]];
+const MENU=[["expos","박람회","SCEWC 등 박람회 참가 이력과 성과"],["companies","기업","참여기업 정보와 기업별 실적·기록"],["reports","실적","반기 실적 제출 현황·누적 성과·실적 입력"],
+  ["activities","활동기록","면담·기업행사·기부·네트워킹 기록"],["archive","아카이브","사진·보도자료·영상 모아 보기"],["data","자료관리","백업·엑셀·공개용 요약·자동 수신·보안"]];
 // 사업 시작 연도: 등록된 박람회·기업 중 가장 이른 해(없으면 2025)
 function sinceYear(){const ys=[...DB.expos.map(e=>parseInt((e.start||"").slice(0,4))),...DB.companies.flatMap(c=>(c.joinedYears||[]).map(Number))].filter(y=>y>=2000&&y<=2100);return ys.length?Math.min(...ys):2025}
 function viewHome(){
   const P=prevPeriod(periodOf());const active=DB.companies;
   const missing=perfCompanies().filter(c=>!DB.reports.some(r=>r.companyId===c.id&&r.period===P)).length;
   const pend=(DB.pending||[]).length,actsYr=DB.activities.filter(a=>(a.date||"").startsWith(String(new Date().getFullYear()))).length;
-  return `<section class="hero">
+  return `${homeNotices()}<section class="hero">
     <div class="cover">
       <div class="cover-text">
         <div class="quote" aria-hidden="true">“</div>
@@ -528,16 +529,8 @@ function viewHome(){
     <div class="hero-menu">${MENU.map(([k,l,d],i)=>`<button class="hm" data-act="tab" data-k="${k}"><span class="no">${String(i+1).padStart(2,"0")}</span><b>${l}</b><small>${d}</small><span class="go">→</span></button>`).join("")}</div>
   </section>`;
 }
-function viewDash(){
-  const P=periods().includes(UI.dashPeriod)?UI.dashPeriod:prevPeriod(periodOf());
-  const active=DB.companies;
-  const all=sumReports(DB.reports), per=sumReports(DB.reports.filter(r=>r.period===P));
-  const yr=new Date().getFullYear()+"";
-  const actsYr=DB.activities.filter(a=>(a.date||"").startsWith(yr));
-  const target=perfCompanies(),missing=target.filter(c=>!DB.reports.some(r=>r.companyId===c.id&&r.period===P));
-  const recent=[...DB.activities].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,6);
-  const byP={};DB.reports.forEach(r=>{(byP[r.period]=byP[r.period]||[]).push(r)});
-  const pRows=Object.keys(byP).sort().reverse().slice(0,8);
+/* 홈 위쪽 알림(처음 사용 안내·확인 필요 제출·자동 반영·백업) */
+function homeNotices(){
   const backupOld=!DB.settings.lastBackup||(Date.now()-new Date(DB.settings.lastBackup))>7*864e5;
   return `
   ${DB.companies.length===0?`<div class="card"><h3>처음 사용하시나요?</h3><ol class="small" style="margin:0;padding-left:20px;line-height:1.9">
@@ -548,19 +541,27 @@ function viewDash(){
   ${(DB.pending||[]).length?`<div class="notice no-print">📥 확인이 필요한 제출이 ${DB.pending.length}건 있습니다. <button class="btn link" data-act="tab" data-k="reports">실적 탭에서 확인</button></div>`:""}
   ${inbox()&&inbox().lastApplied&&inbox().lastApplied.items.length&&(Date.now()-new Date(inbox().lastApplied.at))<3*864e5?`<div class="notice blue no-print">📥 ${new Date(inbox().lastApplied.at).toLocaleString("ko-KR")} 자동 반영: ${inbox().lastApplied.items.map(h).join(", ")}</div>`:""}
   ${backupOld&&DB.companies.length?`<div class="notice no-print">마지막 백업이 ${DB.settings.lastBackup?new Date(DB.settings.lastBackup).toLocaleDateString("ko-KR"):"없습니다"}. <button class="btn link" data-act="backup">지금 백업 파일 저장</button></div>`:""}
+`;
+}
+/* 실적 탭 위쪽 요약: 누적 실적 숫자, 반기 실적 제출 현황(미제출·요청 문구), 반기별 합계 */
+function reportsOverview(){
+  const P=periods().includes(UI.dashPeriod)?UI.dashPeriod:prevPeriod(periodOf());
+  const all=sumReports(DB.reports), per=sumReports(DB.reports.filter(r=>r.period===P));
+  const target=perfCompanies(),missing=target.filter(c=>!DB.reports.some(r=>r.companyId===c.id&&r.period===P));
+  const byP={};DB.reports.forEach(r=>{(byP[r.period]=byP[r.period]||[]).push(r)});
+  const pRows=Object.keys(byP).sort().reverse().slice(0,8);
+  return `
   <div class="kpis">
-    <div class="kpi"><div class="l">참여기업</div><div class="v">${active.length}<small>곳</small></div><div class="s">${sinceYear()}년부터 누적</div></div>
     <div class="kpi"><div class="l">누적 계약</div><div class="v">${fmt(all.contracts)}<small>건</small></div><div class="s">${fmt(all.contractAmount)}백만원 · 해외 ${fmt(all.overseasContracts)}건</div></div>
     <div class="kpi"><div class="l">누적 신규 고용</div><div class="v">${fmt(all.newHires)}<small>명</small></div><div class="s">기업 보고 기준</div></div>
     <div class="kpi"><div class="l">누적 MOU·LOI</div><div class="v">${fmt(all.mous)}<small>건</small></div><div class="s">투자유치 ${fmt(all.investment)}백만원</div></div>
-    <div class="kpi"><div class="l">${yr}년 활동기록</div><div class="v">${actsYr.length}<small>건</small></div><div class="s">면담 ${actsYr.filter(a=>a.type==="면담").length} · 네트워킹 ${actsYr.filter(a=>a.type==="네트워킹").length}</div></div>
   </div>
   <div class="grid g2">
     <div class="card">
       <div class="row" style="margin-bottom:8px"><h3 style="margin:0">반기 실적 제출 현황</h3><span class="spacer"></span>
         <select data-chg="dashPeriod" style="width:auto">${periods().map(p=>`<option value="${p}" ${p===P?"selected":""}>${periodLabel(p)}</option>`).join("")}</select></div>
       <p class="small muted" style="margin:0 0 8px">${periodLabel(P)} — 대상 ${target.length}곳(${perfFrom()}년 이후 참여) · 제출 ${target.length-missing.length}곳 / 미제출 ${missing.length}곳 · 계약 ${fmt(per.contracts)}건 ${fmt(per.contractAmount)}백만원 · 신규고용 ${fmt(per.newHires)}명</p>
-      ${missing.length?`<table><tbody>${missing.map(c=>`<tr><td>${h(c.name)}</td><td class="num"><button class="btn sm" data-act="copyRequest" data-id="${c.id}" data-p="${P}">요청 문구 복사</button></td></tr>`).join("")}</tbody></table>`:`<div class="empty">${active.length?"모든 기업이 제출했습니다 ✔":"등록된 기업이 없습니다"}</div>`}
+      ${missing.length?`<table><tbody>${missing.map(c=>`<tr><td>${h(c.name)}</td><td class="num"><button class="btn sm" data-act="copyRequest" data-id="${c.id}" data-p="${P}">요청 문구 복사</button></td></tr>`).join("")}</tbody></table>`:`<div class="empty">${target.length?"모든 대상 기업이 제출했습니다 ✔":"실적 관리 대상 기업이 없습니다"}</div>`}
     </div>
     <div class="card"><h3>반기별 실적 합계</h3>
       ${pRows.length?`<div class="tbl-wrap"><table><thead><tr><th>반기</th><th class="num">제출</th><th class="num">계약(건)</th><th class="num">금액(백만원)</th><th class="num">신규고용</th><th class="num">MOU·LOI</th></tr></thead><tbody>
@@ -568,13 +569,8 @@ function viewDash(){
       </tbody></table></div>`:`<div class="empty">아직 실적이 없습니다</div>`}
     </div>
   </div>
-  <div class="grid">
-    <div class="card"><div class="row"><h3 style="margin:0">최근 활동</h3><span class="spacer"></span><button class="btn sm" data-act="newActivity">+ 기록</button></div>
-      ${recent.length?`<ul class="timeline" style="margin-top:12px">${recent.map(actItem).join("")}</ul>`:`<div class="empty">활동기록이 없습니다</div>`}
-    </div>
-  </div>`;
+`;
 }
-
 function actItem(a){
   const comps=(a.companyIds||[]).map(companyChip).join("");
   return `<li><div class="d">${h(a.date)} · <span class="chip ${a.type==="기부·사회공헌"?"grn":a.type==="면담"?"blue":""}">${h(a.type)}</span>${lvBadge(a.level||"int")}${a.source?` <span class="chip warn">${h(a.source)}</span>`:""}</div>
@@ -643,6 +639,8 @@ function viewReports(){
   return `<div class="row" style="margin-bottom:12px"><h2 style="margin:0">반기 실적</h2><span class="spacer"></span>
     ${inbox()&&inbox().url?`<button class="btn" data-act="inboxCheck">📥 새 제출 확인</button>`:""}<button class="btn" data-act="importSubmissions">기업 제출파일 가져오기</button><button class="btn pri" data-act="newReport">+ 실적 입력</button></div>
   ${pendingCard()}
+  ${reportsOverview()}
+  <h3 style="margin:8px 0 12px">실적 목록</h3>
   <div class="filters"><select data-chg="rp"><option value="">전체 반기</option>${periods().map(p=>`<option value="${p}" ${p===fp?"selected":""}>${periodLabel(p)}</option>`).join("")}</select>
     <select data-chg="rc"><option value="">전체 기업</option>${sortCompanies().map(c=>`<option value="${c.id}" ${c.id===fc?"selected":""}>${h(c.name)}</option>`).join("")}</select>
     <span class="small muted" style="align-self:center">${list.length}건 · 계약 ${fmt(s.contracts)}건 ${fmt(s.contractAmount)}백만원 · 신규고용 ${fmt(s.newHires)}명</span></div>
