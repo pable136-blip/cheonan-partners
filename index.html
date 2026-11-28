@@ -329,8 +329,7 @@ const ACT_FIELDS = [
   {k:"amount",label:"금액(만원)",type:"number",more:true,hint:"기부·후원 금액 등 해당 시"},
   {k:"companyIds",label:"관련 기업",type:"companies",wide:true,more:true},
   {k:"place",label:"장소",more:true},
-  {k:"attendees",label:"참석자",more:true,hint:"시: 과장, 주무관 / 기업: 대표 등"},
-  {k:"followups",label:"후속조치",type:"followups",wide:true,more:true}
+  {k:"attendees",label:"참석자",more:true,hint:"시: 과장, 주무관 / 기업: 대표 등"}
 ];
 
 /* ===================== 상태 ===================== */
@@ -436,7 +435,6 @@ function companyStats(cid){
   return {reps,acts,sum:sumReports(reps),lastPeriod:reps[0]?.period||"",lastContact:acts[0]?.date||"",employees:latestEmp?num(latestEmp.totalEmployees):null,
     expos:DB.expos.filter(e=>(e.companyIds||[]).includes(cid))}
 }
-function openFollowups(){const out=[];DB.activities.forEach(a=>(a.followups||[]).forEach(f=>{if(!f.done)out.push({a,f})}));return out.sort((x,y)=>(x.f.due||"9999").localeCompare(y.f.due||"9999"))}
 
 /* ===================== 화면 ===================== */
 const TABS=[["dash","현황"],["companies","기업"],["reports","실적"],["activities","활동기록"],["expos","박람회"],["data","자료관리"]];
@@ -449,11 +447,11 @@ function render(){
 
 /* 홈: 앱 소개와 바로가기 */
 const MENU=[["dash","현황","분기 실적 제출 현황과 누적 성과를 한눈에"],["companies","기업","참여기업 정보와 기업별 실적·기록"],["reports","실적","분기별 계약·고용 실적 입력과 제출파일 가져오기"],
-  ["activities","활동기록","면담·기업행사·기부·네트워킹과 후속조치"],["expos","박람회","SCEWC 등 박람회 참가 이력과 성과"],["data","자료관리","백업·엑셀·공개용 요약·자동 수신·보안"]];
+  ["activities","활동기록","면담·기업행사·기부·네트워킹 기록"],["expos","박람회","SCEWC 등 박람회 참가 이력과 성과"],["data","자료관리","백업·엑셀·공개용 요약·자동 수신·보안"]];
 function viewHome(){
   const P=prevQuarter(quarterOf());const active=DB.companies.filter(c=>c.status!=="종료");
   const missing=active.filter(c=>!DB.reports.some(r=>r.companyId===c.id&&r.period===P)).length;
-  const fus=openFollowups().length,pend=(DB.pending||[]).length;
+  const pend=(DB.pending||[]).length,actsYr=DB.activities.filter(a=>(a.date||"").startsWith(String(new Date().getFullYear()))).length;
   return `<section class="hero">
     <div class="cover">
       <div class="cover-text">
@@ -468,7 +466,7 @@ function viewHome(){
     <div class="hero-stats">
       <button class="hs" data-act="tab" data-k="companies"><span>참여기업</span><b>${active.length}<small>곳</small></b></button>
       <button class="hs" data-act="tab" data-k="dash"><span>${periodLabel(P)} 미제출</span><b>${missing}<small>곳</small></b></button>
-      <button class="hs" data-act="tab" data-k="activities"><span>남은 후속조치</span><b>${fus}<small>건</small></b></button>
+      <button class="hs" data-act="tab" data-k="activities"><span>${new Date().getFullYear()}년 활동기록</span><b>${actsYr}<small>건</small></b></button>
       ${pend?`<button class="hs warn" data-act="tab" data-k="reports"><span>확인 필요한 제출</span><b>${pend}<small>건</small></b></button>`:""}
     </div>
     <div class="hero-menu">${MENU.map(([k,l,d],i)=>`<button class="hm" data-act="tab" data-k="${k}"><span class="no">${String(i+1).padStart(2,"0")}</span><b>${l}</b><small>${d}</small><span class="go">→</span></button>`).join("")}</div>
@@ -481,7 +479,6 @@ function viewDash(){
   const yr=new Date().getFullYear()+"";
   const actsYr=DB.activities.filter(a=>(a.date||"").startsWith(yr));
   const missing=active.filter(c=>!DB.reports.some(r=>r.companyId===c.id&&r.period===P));
-  const fus=openFollowups();
   const recent=[...DB.activities].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,6);
   const byP={};DB.reports.forEach(r=>{(byP[r.period]=byP[r.period]||[]).push(r)});
   const pRows=Object.keys(byP).sort().reverse().slice(0,8);
@@ -509,17 +506,13 @@ function viewDash(){
       <p class="small muted" style="margin:0 0 8px">${periodLabel(P)} — 제출 ${active.length-missing.length}곳 / 미제출 ${missing.length}곳 · 계약 ${fmt(per.contracts)}건 ${fmt(per.contractAmount)}백만원 · 신규고용 ${fmt(per.newHires)}명</p>
       ${missing.length?`<table><tbody>${missing.map(c=>`<tr><td>${h(c.name)}</td><td class="num"><button class="btn sm" data-act="copyRequest" data-id="${c.id}" data-p="${P}">요청 문구 복사</button></td></tr>`).join("")}</tbody></table>`:`<div class="empty">${active.length?"모든 기업이 제출했습니다 ✔":"등록된 기업이 없습니다"}</div>`}
     </div>
-    <div class="card">
-      <h3>미완료 후속조치 <span class="chip ${fus.length?"org":""}">${fus.length}</span></h3>
-      ${fus.length?`<table><tbody>${fus.slice(0,8).map(({a,f})=>`<tr><td><label class="fu"><input type="checkbox" data-act="toggleFu" data-a="${a.id}" data-f="${f.id}"> ${h(f.text)}</label><div class="small muted">${h(a.date)} ${h(a.title)}</div></td><td class="num small ${f.due&&f.due<today()?"":"muted"}" style="${f.due&&f.due<today()?"color:var(--accent);font-weight:700":""}">${f.due?h(f.due):"기한 없음"}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">남은 후속조치가 없습니다</div>`}
-    </div>
-  </div>
-  <div class="grid g2">
     <div class="card"><h3>분기별 실적 합계</h3>
       ${pRows.length?`<div class="tbl-wrap"><table><thead><tr><th>분기</th><th class="num">제출</th><th class="num">계약(건)</th><th class="num">금액(백만원)</th><th class="num">신규고용</th><th class="num">MOU·LOI</th></tr></thead><tbody>
       ${pRows.map(p=>{const s=sumReports(byP[p]);return `<tr><td>${periodLabel(p)}</td><td class="num">${byP[p].length}</td><td class="num">${fmt(s.contracts)}</td><td class="num">${fmt(s.contractAmount)}</td><td class="num">${fmt(s.newHires)}</td><td class="num">${fmt(s.mous)}</td></tr>`}).join("")}
       </tbody></table></div>`:`<div class="empty">아직 실적이 없습니다</div>`}
     </div>
+  </div>
+  <div class="grid">
     <div class="card"><div class="row"><h3 style="margin:0">최근 활동</h3><span class="spacer"></span><button class="btn sm" data-act="newActivity">+ 기록</button></div>
       ${recent.length?`<ul class="timeline" style="margin-top:12px">${recent.map(actItem).join("")}</ul>`:`<div class="empty">활동기록이 없습니다</div>`}
     </div>
@@ -532,7 +525,6 @@ function actItem(a){
    <div class="t"><button class="btn link" style="font-weight:700;color:var(--text);text-align:left" data-act="editActivity" data-id="${a.id}">${h(a.title)}</button></div>
    <div>${comps}${a.place?` <span class="small muted">📍${h(a.place)}</span>`:""}${a.amount?` <span class="small"><b>${fmt(a.amount)}만원</b></span>`:""}</div>
    ${a.content?`<div class="c">${h(a.content.length>220?a.content.slice(0,220)+"…":a.content)}</div>`:""}
-   ${(a.followups||[]).map(f=>`<div class="fu"><label><input type="checkbox" data-act="toggleFu" data-a="${a.id}" data-f="${f.id}" ${f.done?"checked":""}> <span class="${f.done?"done":""}">${h(f.text)}</span></label>${f.due?` <span class="small muted">~${h(f.due)}</span>`:""}</div>`).join("")}
   </li>`;
 }
 
@@ -603,14 +595,13 @@ function viewReports(){
 }
 
 function viewActivities(){
-  const ft=UI.at||"",fc=UI.ac||"",q=(UI.aq||"").trim().toLowerCase(),fo=UI.ao;
-  const list=DB.activities.filter(a=>(!ft||a.type===ft)&&(!fc||(a.companyIds||[]).includes(fc))&&(!q||[a.title,a.content,a.place,a.attendees].join(" ").toLowerCase().includes(q))&&(!fo||(a.followups||[]).some(f=>!f.done))).sort((a,b)=>b.date.localeCompare(a.date));
+  const ft=UI.at||"",fc=UI.ac||"",q=(UI.aq||"").trim().toLowerCase();
+  const list=DB.activities.filter(a=>(!ft||a.type===ft)&&(!fc||(a.companyIds||[]).includes(fc))&&(!q||[a.title,a.content,a.place,a.attendees].join(" ").toLowerCase().includes(q))).sort((a,b)=>b.date.localeCompare(a.date));
   const counts={};DB.activities.forEach(a=>counts[a.type]=(counts[a.type]||0)+1);
   return `<div class="row" style="margin-bottom:12px"><h2 style="margin:0">활동기록</h2><span class="spacer"></span><button class="btn pri" data-act="newActivity">+ 기록 추가</button></div>
   <div class="filters"><select data-chg="at"><option value="">전체 구분</option>${ACT_TYPES.map(t=>`<option ${t===ft?"selected":""}>${t}</option>`).join("")}</select>
     <select data-chg="ac"><option value="">전체 기업</option>${sortCompanies().map(c=>`<option value="${c.id}" ${c.id===fc?"selected":""}>${h(c.name)}</option>`).join("")}</select>
-    <input type="search" placeholder="제목·내용 검색" value="${h(UI.aq||"")}" data-inp="aq">
-    <label class="small" style="display:flex;gap:5px;align-items:center"><input type="checkbox" data-act="toggleAo" ${fo?"checked":""}> 후속조치 남은 것만</label></div>
+    <input type="search" placeholder="제목·내용 검색" value="${h(UI.aq||"")}" data-inp="aq"></div>
   <div class="small muted" style="margin-bottom:10px">${ACT_TYPES.filter(t=>counts[t]).map(t=>`${t} ${counts[t]}`).join(" · ")||""}</div>
   <div class="card">${list.length?`<ul class="timeline">${list.map(actItem).join("")}</ul>`:`<div class="empty">기록이 없습니다</div>`}</div>`;
 }
@@ -661,7 +652,7 @@ function fieldHTML(f,val){
   const id="f_"+f.k, req=f.req?" required":"";
   const lab=`<label for="${id}">${h(f.label)}${f.req?' <span style="color:var(--accent)">*</span>':""}${lvBadge(f.lv)}</label>`;
   const hint=f.hint?`<span class="hint">${h(f.hint)}</span>`:"";
-  const wide=f.wide||["textarea","companies","followups"].includes(f.type)?" wide":"";
+  const wide=f.wide||["textarea","companies"].includes(f.type)?" wide":"";
   let inp;
   switch(f.type){
     case "textarea":inp=`<textarea id="${id}" name="${f.k}"${req}>${h(val??"")}</textarea>`;break;
@@ -670,19 +661,17 @@ function fieldHTML(f,val){
     case "period":inp=`<select id="${id}" name="${f.k}"${req}>${periods().map(p=>`<option value="${p}" ${p===val?"selected":""}>${periodLabel(p)}</option>`).join("")}</select>`;break;
     case "company":inp=`<select id="${id}" name="${f.k}"${req}><option value="">선택</option>${sortCompanies().map(c=>`<option value="${c.id}" ${c.id===val?"selected":""}>${h(c.name)}</option>`).join("")}</select>`;break;
     case "companies":{const set=new Set(val||[]);inp=`<div class="checks" data-multi="${f.k}">${sortCompanies().map(c=>`<label><input type="checkbox" value="${c.id}" ${set.has(c.id)?"checked":""}> ${h(c.name)}</label>`).join("")||`<span class="small muted">먼저 기업을 등록하세요</span>`}</div>`;break}
-    case "followups":inp=`<div id="fuBox">${(val||[]).map(fuRow).join("")}</div><button type="button" class="btn sm" data-act="addFu">+ 후속조치 추가</button>`;break;
     default:inp=`<input type="${f.type||"text"}" id="${id}" name="${f.k}" value="${h(val??"")}"${f.type==="number"?' step="any" inputmode="decimal"':""}${req}>`;
   }
   return `<div class="f${wide}">${lab}${inp}${hint}</div>`;
 }
-function fuRow(f={}){return `<div class="fu-row" data-fu="${h(f.id||uid())}"><input type="checkbox" title="완료" ${f.done?"checked":""}><input type="text" placeholder="할 일 (예: 실증 부지 자료 회신)" value="${h(f.text||"")}"><input type="date" value="${h(f.due||"")}" title="기한"><button type="button" class="btn sm danger" data-act="rmFu">삭제</button></div>`}
 // 접어 둔 선택 항목: 무엇이 들어 있는지 요약해 보여 주고, 기본값이 아닌 내용이 있으면 펼친다
 function moreFieldsHTML(defs,value){
   const more=defs.filter(f=>f.more);if(!more.length)return"";
   const bits=[];if(value.date)bits.push(value.date);const nc=(value.companyIds||[]).length;if(nc)bits.push(`관련 기업 ${nc}곳`);
-  const nf=(value.followups||[]).length;if(nf)bits.push(`후속조치 ${nf}건`);if(value.amount)bits.push(`${fmt(value.amount)}만원`);
+  if(value.amount)bits.push(`${fmt(value.amount)}만원`);
   const open=more.some(f=>{const v=value[f.k];if(f.k==="date"||f.k==="companyIds")return false;if(f.k==="level")return v&&v!=="int";return Array.isArray(v)?v.length:(v!==undefined&&v!=="")});
-  return `<details class="morefields"${open?" open":""}><summary>더 입력하기 <small>날짜·관련 기업·장소·참석자·금액·후속조치${bits.length?" — "+h(bits.join(" · ")):""}</small></summary><div class="fgrid">${more.map(f=>fieldHTML(f,value[f.k])).join("")}</div></details>`;
+  return `<details class="morefields"${open?" open":""}><summary>더 입력하기 <small>날짜·관련 기업·장소·참석자·금액${bits.length?" — "+h(bits.join(" · ")):""}</small></summary><div class="fgrid">${more.map(f=>fieldHTML(f,value[f.k])).join("")}</div></details>`;
 }
 function openForm(title,defs,value,onSave,onDelete,extra=""){
   formCtx={defs,onSave,onDelete};
@@ -693,7 +682,6 @@ function openForm(title,defs,value,onSave,onDelete,extra=""){
   form.onsubmit=e=>{e.preventDefault();const out={};
     for(const f of defs){
       if(f.type==="companies"){out[f.k]=[...form.querySelectorAll(`[data-multi="${f.k}"] input:checked`)].map(x=>x.value);continue}
-      if(f.type==="followups"){out[f.k]=[...form.querySelectorAll("[data-fu]")].map(r=>{const i=r.querySelectorAll("input");return {id:r.dataset.fu,done:i[0].checked,text:i[1].value.trim(),due:i[2].value}}).filter(x=>x.text);continue}
       const el=form.elements[f.k];if(!el)continue;
       if(f.type==="check")out[f.k]=el.checked;
       else if(f.type==="number")out[f.k]=el.value===""?"":Number(el.value);
@@ -732,7 +720,7 @@ function editReport(r,presetCompany){
   },isNew?null:()=>{if(!confirm("이 실적을 삭제할까요?"))return;DB.reports=DB.reports.filter(x=>x!==r);closeModal();commit()});
 }
 function editActivity(a,presetCompany){
-  const isNew=!a;a=a||{type:"면담",date:today(),level:"int",companyIds:presetCompany?[presetCompany]:[],followups:[]};
+  const isNew=!a;a=a||{type:"면담",date:today(),level:"int",companyIds:presetCompany?[presetCompany]:[]};
   openForm(isNew?"활동 기록":"활동기록 편집",ACT_FIELDS,a,v=>{
     if(!v.date)v.date=a.date||today();if(!v.level)v.level="int";
     if(isNew)DB.activities.push({id:uid(),createdAt:new Date().toISOString(),...v});else Object.assign(a,v,{updatedAt:new Date().toISOString()});
@@ -801,7 +789,7 @@ function applySubmission(j,c,via){
   DB.reports.push({id:uid(),...rep,companyId:c.id,period:j.period,source:"기업 제출",via:via||"파일",submittedAt:str(j.submittedAt,40),createdAt:new Date().toISOString()});
   (Array.isArray(j.news)?j.news.slice(0,30):[]).forEach(nw=>{if(!nw||!nw.title)return;const d=/^\d{4}-\d{2}-\d{2}$/.test(nw.date||"")?nw.date:today();
     const key=c.id+"|"+d+"|"+nw.title;if(DB.activities.some(a=>a.importKey===key))return;
-    DB.activities.push({id:uid(),importKey:key,type:ACT_TYPES.includes(nw.type)?nw.type:"기타",date:d,title:str(nw.title,200),content:str(nw.content),amount:Number.isFinite(Number(nw.amount))&&nw.amount!==""?Number(nw.amount):"",companyIds:[c.id],level:"int",source:"기업 제출",followups:[],createdAt:new Date().toISOString()})});
+    DB.activities.push({id:uid(),importKey:key,type:ACT_TYPES.includes(nw.type)?nw.type:"기타",date:d,title:str(nw.title,200),content:str(nw.content),amount:Number.isFinite(Number(nw.amount))&&nw.amount!==""?Number(nw.amount):"",companyIds:[c.id],level:"int",source:"기업 제출",createdAt:new Date().toISOString()})});
   return c;
 }
 function confirmImport(){
@@ -982,8 +970,8 @@ function exportCSV(k){
   if(k==="companies"){cols=COMPANY_FIELDS.filter(f=>inc||f.lv!=="sec");rows=sortCompanies().map(c=>cols.map(f=>f.type==="check"?(c[f.k]?"Y":"N"):c[f.k]))}
   else if(k==="reports"){cols=[{label:"기업"},...REPORT_FIELDS.filter(f=>f.k!=="companyId"&&(inc||f.lv!=="sec"))];rows=[...DB.reports].sort((a,b)=>a.period.localeCompare(b.period)).map(r=>[cname(r.companyId),...cols.slice(1).map(f=>f.k==="period"?periodLabel(r.period):r[f.k])])}
   else{const list=DB.activities.filter(a=>inc||a.level!=="sec").sort((a,b)=>a.date.localeCompare(b.date));
-    cols=[{label:"날짜"},{label:"구분"},{label:"제목"},{label:"관련 기업"},{label:"장소"},{label:"참석자"},{label:"금액(만원)"},{label:"내용"},{label:"후속조치"},{label:"공개범위"}];
-    rows=list.map(a=>[a.date,a.type,a.title,(a.companyIds||[]).map(cname),a.place,a.attendees,a.amount,a.content,(a.followups||[]).map(f=>(f.done?"[완료] ":"[ ] ")+f.text+(f.due?" ~"+f.due:"")),LV[a.level||"int"]])}
+    cols=[{label:"날짜"},{label:"구분"},{label:"제목"},{label:"관련 기업"},{label:"장소"},{label:"참석자"},{label:"금액(만원)"},{label:"내용"},{label:"공개범위"}];
+    rows=list.map(a=>[a.date,a.type,a.title,(a.companyIds||[]).map(cname),a.place,a.attendees,a.amount,a.content,LV[a.level||"int"]])}
   const text="﻿"+[cols.map(c=>c.label),...rows].map(r=>r.map(csvCell).join(",")).join("\r\n");
   download(`참여기업_${{companies:"기업",reports:"실적",activities:"활동기록"}[k]}_${today()}${inc?"_대외비포함":""}.csv`,text,"text/csv;charset=utf-8");
 }
@@ -1033,10 +1021,6 @@ const ACTIONS={
   editActivity:d=>editActivity(byId(DB.activities,d.id)),
   newExpo:()=>editExpo(null),
   editExpo:d=>editExpo(byId(DB.expos,d.id)),
-  toggleFu:(d,e)=>{const a=byId(DB.activities,d.a);const f=a&&(a.followups||[]).find(x=>x.id===d.f);if(f){f.done=e.target.checked;f.doneAt=f.done?today():"";commit()}},
-  toggleAo:(d,e)=>{UI.ao=e.target.checked;saveUI();render()},
-  addFu:()=>document.getElementById("fuBox").insertAdjacentHTML("beforeend",fuRow()),
-  rmFu:(d,e)=>e.target.closest(".fu-row").remove(),
   closeModal:()=>closeModal(),
   ovClose:(d,e)=>{if(e.target.classList.contains("ov")&&confirm("입력 중인 내용을 닫을까요?"))closeModal()},
   formDelete:()=>formCtx?.onDelete?.(),
