@@ -7,46 +7,52 @@
 <title>참여기업 실적 제출</title>
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
-:root{--bg:#f5f5f7;--surface:#fff;--surface-2:#eef1f6;--border:#e0e0e0;--text:#1d1d1f;--text-dim:#6b6b6b;--primary:#2257b4;--primary-dim:#1c4690;--brand-soft:#e9f0fa;--accent:#d64210;--green:#00843a;--green-soft:#e6f5ec;color-scheme:light}
+:root{--bg:#FBF7EE;--surface:#fff;--surface-2:#F4EEE1;--line:#CFC6B3;--ink:#1E1E1E;--text:#1E1E1E;--text-dim:#6B655B;--yellow:#FFD45C;--accent:#E2502F;--green:#2B8A55;--green-soft:#DDF2E4;color-scheme:light}
 *{box-sizing:border-box}
-body{margin:0;font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;background:var(--bg);color:var(--text);line-height:1.55;font-size:15px}
+body{margin:0;font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;background:var(--bg);color:var(--text);line-height:1.55;font-size:15px;letter-spacing:-.02em}
 button,input,select,textarea{font:inherit;color:inherit}
-.wrap{max-width:820px;margin:0 auto;padding:24px 16px 60px}
-header h1{font-size:22px;margin:0;color:var(--primary-dim)}
-header p{margin:6px 0 0;color:var(--text-dim);font-size:14px}
-.safe{background:var(--green-soft);color:#0b5a2c;border-radius:12px;padding:12px 14px;font-size:14px;margin:16px 0}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:16px}
-.card h2{font-size:17px;margin:0 0 4px}
+.wrap{max-width:820px;margin:0 auto;padding:28px 16px 60px}
+header h1{font-size:26px;margin:0;font-weight:850;line-height:1.3}
+header h1 span{background:linear-gradient(transparent 60%,var(--yellow) 60% 92%,transparent 92%);padding:0 2px}
+header p{margin:8px 0 0;color:var(--text-dim);font-size:14px;font-weight:500}
+header p b{color:var(--ink)}
+.safe{background:var(--yellow);color:var(--ink);border:2px solid var(--ink);border-radius:14px;padding:12px 16px;font-size:14px;margin:18px 0 20px;box-shadow:3px 3px 0 var(--ink);font-weight:500}
+.safe b{font-weight:800}
+.card{background:var(--surface);border:2px solid var(--ink);border-radius:16px;padding:20px 22px;margin-bottom:18px;box-shadow:3px 3px 0 var(--ink)}
+.card h2{font-size:18px;margin:0 0 6px;font-weight:850;display:flex;align-items:center;gap:8px}
+.card h2:before{content:"";width:8px;height:18px;border-radius:3px;background:var(--accent);flex:none}
 .card .desc{font-size:13.5px;color:var(--text-dim);margin:0 0 14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 16px}
 .f{display:flex;flex-direction:column;gap:4px}
 .f.wide{grid-column:1/-1}
-.f label{font-size:13.5px;font-weight:700;color:#333}
+.f label{font-size:13.5px;font-weight:800;color:var(--ink)}
 .f .hint{font-size:12px;color:var(--text-dim)}
-input[type=text],input[type=number],input[type=date],input[type=email],input[type=tel],select,textarea{border:1px solid var(--border);border-radius:9px;padding:8px 10px;background:#fff;width:100%;min-width:0}
+input[type=text],input[type=number],input[type=date],input[type=email],input[type=tel],select,textarea{border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;width:100%;min-width:0}
 textarea{min-height:76px;resize:vertical}
-input:focus,select:focus,textarea:focus{outline:2px solid var(--brand-soft);border-color:var(--primary)}
+input:focus,select:focus,textarea:focus{outline:3px solid var(--yellow);border-color:var(--ink)}
+input[type=checkbox]{accent-color:var(--ink)}
 .req{color:var(--accent)}
-.btn{border:1px solid var(--border);background:var(--surface);padding:9px 16px;border-radius:10px;cursor:pointer;font-weight:700}
-.btn:hover{border-color:var(--primary);color:var(--primary)}
-.btn.pri{background:var(--primary);border-color:var(--primary);color:#fff}
-.btn.pri:hover{background:var(--primary-dim);color:#fff}
-.btn.sm{padding:5px 10px;font-size:13px;font-weight:600}
-.news{border:1px dashed var(--border);border-radius:10px;padding:12px;margin-bottom:10px;position:relative}
-.news .rm{position:absolute;top:8px;right:8px}
+.btn{border:2px solid var(--ink);background:var(--surface);padding:8px 18px;border-radius:999px;cursor:pointer;font-weight:800;box-shadow:2px 2px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--ink)}
+.btn:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink)}
+.btn.pri{background:var(--ink);color:#fff;font-size:16px;padding:10px 24px}
+.btn:disabled{opacity:.5;cursor:wait;transform:none}
+.btn.sm{padding:4px 12px;font-size:13px;font-weight:700}
+.news{border:2px dashed var(--line);border-radius:12px;padding:14px;margin-bottom:12px;position:relative;background:var(--bg)}
+.news .rm{position:absolute;top:10px;right:10px}
 .actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
-.err{color:var(--accent);font-size:14px;margin-right:auto}
-.done{background:var(--brand-soft);border-radius:14px;padding:20px;margin-top:16px}
-.done h2{margin:0 0 6px;font-size:18px;color:var(--primary-dim)}
+.err{color:var(--accent);font-size:14px;margin-right:auto;font-weight:700}
+.done{background:var(--green-soft);border:2px solid var(--ink);border-radius:16px;padding:20px 22px;margin-top:18px;box-shadow:3px 3px 0 var(--ink)}
+.done h2{margin:0 0 6px;font-size:20px;font-weight:850}
 .check{display:flex;gap:8px;align-items:flex-start;font-size:14px}
 .check input{margin-top:4px}
-@media print{.no-print{display:none!important}body{background:#fff}.card{border-color:#999}}
+@media print{.no-print{display:none!important}body{background:#fff}.card,.safe{box-shadow:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
-  <h1>박람회 참여기업 분기 실적 제출</h1>
+  <h1>박람회 참여기업 <span>분기 실적</span> 제출</h1>
   <p id="sub">천안시 해외 AI·스마트시티 박람회 참여기업이 분기별 성과를 알려 주시는 양식입니다. 약 5분 걸립니다.</p>
 </header>
 <div class="safe" id="safeMsg">🔒 입력하신 내용은 <b>인터넷으로 전송되지 않습니다.</b> 마지막에 만들어지는 파일을 담당자에게 직접 보내 주시면 되고, 다른 기업은 이 내용을 볼 수 없습니다.</div>
