@@ -180,7 +180,8 @@ function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth
 
 // 반기 목록
 (function(){const sel=document.getElementById("period");let p=periodOf();const want=toHalf(q.get("period"))||prevPeriod(periodOf());
-  for(let i=0;i<6;i++){sel.insertAdjacentHTML("beforeend",`<option value="${p}" ${p===want?"selected":""}>${periodLabel(p)}</option>`);p=prevPeriod(p)}})();
+  const min=(/^\d{4}$/.test(q.get("from")||"")?q.get("from"):"2026")+"-H1";  // 실적 관리 시작 연도부터만
+  for(let i=0;i<6&&(p>=min||p===want);i++){sel.insertAdjacentHTML("beforeend",`<option value="${p}" ${p===want?"selected":""}>${periodLabel(p)}</option>`);p=prevPeriod(p)}})();
 
 // 링크로 받은 기업명은 고정
 const CODE=q.get("code")||"";
