@@ -258,6 +258,9 @@ details.morefields .fgrid{margin-top:8px}
 
 .year-checks label{border:1px solid var(--line);border-radius:999px;padding:5px 12px;background:#fff}
 .year-checks label:has(input:checked){border-color:var(--violet);background:var(--violet-soft);color:var(--violet-dark);font-weight:700}
+
+.chip-link{border:0;cursor:pointer;font:inherit;font-size:12.5px;font-weight:600}
+.chip-link:hover{background:var(--violet);color:#fff}
 </style>
 </head>
 <body>
@@ -537,7 +540,7 @@ function viewDash(){
 }
 
 function actItem(a){
-  const comps=(a.companyIds||[]).map(id=>`<span class="chip blue">${h(cname(id))}</span>`).join("");
+  const comps=(a.companyIds||[]).map(companyChip).join("");
   return `<li><div class="d">${h(a.date)} · <span class="chip ${a.type==="기부·사회공헌"?"grn":a.type==="면담"?"blue":""}">${h(a.type)}</span>${lvBadge(a.level||"int")}${a.source?` <span class="chip warn">${h(a.source)}</span>`:""}</div>
    <div class="t"><button class="btn link" style="font-weight:700;color:var(--text);text-align:left" data-act="editActivity" data-id="${a.id}">${h(a.title)}</button></div>
    <div>${comps}${a.place?` <span class="small muted">📍${h(a.place)}</span>`:""}${a.amount?` <span class="small"><b>${fmt(a.amount)}만원</b></span>`:""}</div>
@@ -569,7 +572,7 @@ function viewCompany(c){
     else if(f.lv==="sec"&&!shown)v=`<span class="mask">••••••</span>`;
     else v=f.type==="url"&&/^https?:\/\//.test(v)?`<a href="${h(v)}" target="_blank" rel="noopener">${h(v)}</a>`:h(v);
     return `<div class="${f.wide?"wide":""}" style="${f.wide?"grid-column:1/-1":""}"><div class="k">${h(f.label)}${lvBadge(f.lv)}</div><div class="v">${v}</div></div>`}).join("");
-  return `<button class="btn sm back" data-act="closeCompany">← 기업 목록</button>
+  return `<button class="btn sm back" data-act="closeCompany">← ${{expos:"박람회 참가 이력",activities:"활동기록",dash:"현황",home:"홈"}[UI.companyFrom]||"기업 목록"}</button>
   <div class="card"><div class="row"><h2 style="margin:0">${h(c.name)}</h2>${c.consentPublic?`<span class="chip grn">실적 공개 동의</span>`:`<span class="chip">실적 비공개</span>`}<span class="spacer"></span>
     <button class="btn sm" data-act="toggleReveal" data-id="${c.id}">${shown?"대외비 가리기":"대외비 보기"}</button>
     <button class="btn sm" data-act="copyFormLink" data-id="${c.id}">제출양식 링크 복사</button>
@@ -629,7 +632,7 @@ function viewExpos(){
   ${list.map(e=>{const ids=e.companyIds||[];const reps=DB.reports.filter(r=>ids.includes(r.companyId)&&e.start&&r.period>=quarterOf(new Date(e.start)));const s=sumReports(reps);
   return `<div class="card"><div class="row"><h3 style="margin:0">${h(e.name)}</h3><span class="spacer"></span><button class="btn sm" data-act="editExpo" data-id="${e.id}">편집</button></div>
     <div class="small muted" style="margin:4px 0 10px">${h(e.start||"")}${e.end?" ~ "+h(e.end):""} · ${h(e.city||"")} ${e.booth?"· "+h(e.booth):""} ${e.budget?"· 예산 "+fmt(e.budget)+"백만원":""}</div>
-    <div>${ids.length?ids.map(id=>`<span class="chip blue">${h(cname(id))}</span>`).join(""):`<span class="muted small">참가 기업을 연결하세요</span>`}</div>
+    <div>${ids.length?ids.map(companyChip).join(""):`<span class="muted small">참가 기업을 연결하세요</span>`}</div>
     <div class="kpis" style="margin:14px 0 0">
       <div class="kpi"><div class="l">현장 상담</div><div class="v">${fmt(e.meetings)}<small>건</small></div><div class="s">상담액 ${usd(e.consultUsd)}</div></div>
       <div class="kpi"><div class="l">현장 계약</div><div class="v">${fmt(e.onsiteContracts)}<small>건</small></div><div class="s">계약액 ${usd(e.contractUsd)} · MOU·LOI ${fmt(e.mous)}건</div></div>
@@ -700,6 +703,7 @@ function refreshEmp(){
   const list=[...ys].sort();
   box.innerHTML=list.length?list.map(y=>`<label class="emp-row"><span>${h(y)}년</span><input type="number" min="0" step="1" inputmode="numeric" data-y="${h(y)}" value="${h(empState[y]??"")}" placeholder="명"></label>`).join(""):`<span class="small muted">참여 연도를 체크하면 연도별 칸이 생깁니다</span>`;
 }
+function companyChip(id){const c=byId(DB.companies,id);return c?`<button type="button" class="chip blue chip-link" data-act="openCompany" data-id="${h(id)}" title="기업 정보 보기">${h(c.name)}</button>`:`<span class="chip">(삭제된 기업)</span>`}
 function fmtYears(a){return (a||[]).length?[...a].sort().map(y=>y+"년").join(", "):""}
 function fmtEmp(o){const e=Object.entries(o||{}).filter(([,v])=>v!==""&&v!=null).sort(([a],[b])=>a.localeCompare(b));return e.map(([y,v])=>`${y}년 ${fmt(v)}명`).join(" · ")}
 function moreFieldsHTML(defs,value){
@@ -1054,15 +1058,15 @@ async function changePw(){
 /* ===================== 이벤트 ===================== */
 const ACTIONS={
   home:()=>{if(!DB)return;if(document.querySelector(".ov")&&!confirm("입력 중인 내용을 닫고 처음 화면으로 갈까요?"))return;closeModal();UI.tab="home";UI.company=null;saveUI();render();scrollTo(0,0)},
-  tab:d=>{UI.tab=d.k;if(d.k!=="companies")UI.company=null;saveUI();render();scrollTo(0,0)},
+  tab:d=>{UI.tab=d.k;UI.companyFrom="";if(d.k!=="companies")UI.company=null;saveUI();render();scrollTo(0,0)},
   lock:()=>lockNow(),
   noPassword:()=>{if(confirm("암호 없이 시작하면 이 PC를 쓰는 누구나 기업 정보를 볼 수 있습니다. 나중에 자료관리에서 암호를 설정할 수 있습니다.")){DB=DB||emptyDB();persist();start()}},
   restoreFromSetup:()=>doRestore(true),
   resetAll:()=>{if(!confirm("이 PC 브라우저의 관리대장 데이터를 모두 지웁니다. 되돌릴 수 없습니다."))return;if(prompt("확인을 위해 ‘삭제’라고 입력하세요")!=="삭제")return;
     try{localStorage.removeItem(STORE_ENC);localStorage.removeItem(STORE_PLAIN)}catch(e){}DB=null;KEY=null;SALT=null;closeModal();document.getElementById("app").innerHTML="";boot()},
   newCompany:()=>editCompany(null),
-  openCompany:d=>{UI.company=d.id;saveUI();render();scrollTo(0,0)},
-  closeCompany:()=>{UI.company=null;saveUI();render()},
+  openCompany:d=>{UI.companyFrom=UI.tab==="companies"?"":UI.tab;UI.company=d.id;UI.tab="companies";saveUI();render();scrollTo(0,0)},
+  closeCompany:()=>{UI.company=null;if(UI.companyFrom){UI.tab=UI.companyFrom;UI.companyFrom=""}saveUI();render()},
   editCompany:d=>editCompany(byId(DB.companies,d.id)),
   toggleReveal:d=>{reveal.has(d.id)?reveal.delete(d.id):reveal.add(d.id);render()},
   copyFormLink:d=>{const c=d.id&&byId(DB.companies,d.id);copy(formLink(c,prevQuarter(quarterOf())),c?`${c.name} 전용 제출 링크를 복사했습니다`:"공통 제출 링크를 복사했습니다")},
