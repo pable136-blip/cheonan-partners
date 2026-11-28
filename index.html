@@ -275,11 +275,10 @@ const LV_HINT = {pub:"홍보자료에 써도 되는 정보", int:"시 내부 업
 const ACT_TYPES = ["면담","현장방문","기업행사","기부·사회공헌","네트워킹","박람회 현장","수상·인증","기타"];
 const SOURCES = ["기업 제출","담당자 확인","면담 청취"];
 
-/* 기업 등록: 기본은 기업명·대표자명·분야·참여 연도·주요 제품·참가 박람회. 나머지는 '더 입력하기'에 접어 둔다(more:true) */
+/* 기업 등록: 기본은 기업명·대표자명·참여 연도·주요 제품·참가 박람회. 나머지는 '더 입력하기'에 접어 둔다(more:true) */
 const COMPANY_FIELDS = [
   {k:"name",label:"기업명",lv:"pub",req:true},
   {k:"ceo",label:"대표자명",lv:"int"},
-  {k:"field",label:"분야",lv:"pub",hint:"예: AI 영상분석, 스마트 모빌리티"},
   {k:"joinedYear",label:"참여 연도",type:"number",lv:"int",hint:"박람회에 처음 함께한 해, 예: 2025"},
   {k:"products",label:"주요 제품·서비스",type:"textarea",lv:"pub",wide:true},
   {k:"expoIds",label:"참가 박람회",type:"expos",wide:true,hint:"체크한 박람회의 참가 기업에 자동으로 들어갑니다"},
@@ -540,12 +539,12 @@ function actItem(a){
 function viewCompanies(){
   if(UI.company&&byId(DB.companies,UI.company))return viewCompany(byId(DB.companies,UI.company));
   const q=(UI.cq||"").trim().toLowerCase();
-  const list=sortCompanies().filter(c=>!q||[c.name,c.field,c.products].join(" ").toLowerCase().includes(q));
+  const list=sortCompanies().filter(c=>!q||[c.name,c.ceo,c.products].join(" ").toLowerCase().includes(q));
   return `<div class="row" style="margin-bottom:12px"><h2 style="margin:0">참여기업 (${DB.companies.length})</h2><span class="spacer"></span>
-    <input type="search" placeholder="기업명·분야 검색" value="${h(UI.cq||"")}" data-inp="cq" style="width:200px"><button class="btn pri" data-act="newCompany">+ 기업 등록</button></div>
-  <div class="card" style="padding:0"><div class="tbl-wrap"><table><thead><tr><th>기업명</th><th>분야</th><th>참여 연도</th><th>박람회</th><th>최근 실적</th><th class="num">누적 계약</th><th class="num">누적 신규고용</th><th>최근 접촉</th></tr></thead><tbody>
+    <input type="search" placeholder="기업명·제품 검색" value="${h(UI.cq||"")}" data-inp="cq" style="width:200px"><button class="btn pri" data-act="newCompany">+ 기업 등록</button></div>
+  <div class="card" style="padding:0"><div class="tbl-wrap"><table><thead><tr><th>기업명</th><th>참여 연도</th><th>박람회</th><th>최근 실적</th><th class="num">누적 계약</th><th class="num">누적 신규고용</th><th>최근 접촉</th></tr></thead><tbody>
   ${list.map(c=>{const s=companyStats(c.id);return `<tr class="click" data-act="openCompany" data-id="${c.id}">
-    <td><b>${h(c.name)}</b>${c.consentPublic?` <span class="chip grn" title="실적 공개 동의">공개동의</span>`:""}</td><td>${h(c.field||"")}</td>
+    <td><b>${h(c.name)}</b>${c.consentPublic?` <span class="chip grn" title="실적 공개 동의">공개동의</span>`:""}</td>
     <td>${c.joinedYear?h(c.joinedYear)+"년":`<span class="muted">-</span>`}</td>
     <td class="small">${s.expos.map(e=>h(e.name.split(" (")[0])).join(", ")}</td>
     <td>${s.lastPeriod?periodLabel(s.lastPeriod):`<span class="muted">없음</span>`}</td>
@@ -1002,7 +1001,7 @@ function publicSummary(){
   <h2>전체 성과 (참여기업 ${DB.companies.length}곳)</h2>
   <table><tr><th>계약</th><th>계약 금액</th><th>해외 계약</th><th>MOU·LOI</th><th>신규 고용</th></tr><tr><td class="n">${fmt(all.contracts)}건</td><td class="n">${fmt(all.contractAmount)}백만원</td><td class="n">${fmt(all.overseasContracts)}건</td><td class="n">${fmt(all.mous)}건</td><td class="n">${fmt(all.newHires)}명</td></tr></table>
   <h2>박람회 참가</h2><table><tr><th>박람회</th><th>기간</th><th>개최지</th><th>참가 기업 수</th><th>현장 상담</th><th>현장 계약</th><th>MOU·LOI</th></tr>${[...DB.expos].sort((a,b)=>(a.start||"").localeCompare(b.start||"")).map(e=>`<tr><td>${h(e.name)}</td><td>${h(e.start||"")}${e.end?"~"+h(e.end):""}</td><td>${h(e.city||"")}</td><td class="n">${(e.companyIds||[]).length}곳</td><td class="n">${fmt(e.meetings)}건</td><td class="n">${fmt(e.onsiteContracts)}건</td><td class="n">${fmt(e.mous)}건</td></tr>`).join("")}</table>
-  ${pub.length?`<h2>기업별 성과 (공개 동의 기업)</h2><table><tr><th>기업</th><th>분야</th><th>주요 제품·서비스</th><th>계약</th><th>신규 고용</th></tr>${pub.map(c=>{const s=sumReports(DB.reports.filter(r=>r.companyId===c.id));return `<tr><td>${h(c.name)}</td><td>${h(c.field||"")}</td><td>${h(c.products||"")}</td><td class="n">${fmt(s.contracts)}건</td><td class="n">${fmt(s.newHires)}명</td></tr>`}).join("")}</table>`:""}
+  ${pub.length?`<h2>기업별 성과 (공개 동의 기업)</h2><table><tr><th>기업</th><th>주요 제품·서비스</th><th>계약</th><th>신규 고용</th></tr>${pub.map(c=>{const s=sumReports(DB.reports.filter(r=>r.companyId===c.id));return `<tr><td>${h(c.name)}</td><td>${h(c.products||"")}</td><td class="n">${fmt(s.contracts)}건</td><td class="n">${fmt(s.newHires)}명</td></tr>`}).join("")}</table>`:""}
   ${donations.length?`<h2>지역사회 공헌</h2><p>참여기업 기부·사회공헌 ${donations.length}건${donations.some(d=>d.amount)?`, 총 ${fmt(donations.reduce((s,d)=>s+num(d.amount),0))}만원`:""}</p>`:""}
   ${pubActs.length?`<h2>주요 활동 (공개 기록)</h2><ul>${pubActs.slice(0,15).map(a=>`<li>${h(a.date)} [${h(a.type)}] ${h(a.title)}</li>`).join("")}</ul>`:""}
   <p class="m">※ 개별 기업의 금액·연락처 등 대외비 정보는 포함하지 않았습니다. 공개 동의하지 않은 기업은 합계에만 반영됩니다.</p></body></html>`;
