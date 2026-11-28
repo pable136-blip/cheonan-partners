@@ -281,6 +281,7 @@ const COMPANY_FIELDS = [
   {k:"field",label:"분야",lv:"pub",hint:"예: AI 영상분석, 스마트 모빌리티"},
   {k:"joinedYear",label:"참여 연도",type:"number",lv:"int",hint:"박람회에 처음 함께한 해, 예: 2025"},
   {k:"products",label:"주요 제품·서비스",type:"textarea",lv:"pub",wide:true},
+  {k:"expoIds",label:"참가 박람회",type:"expos",wide:true,hint:"체크한 박람회의 참가 기업에 자동으로 들어갑니다"},
   {k:"contactName",label:"실무 담당자",lv:"sec",more:true},
   {k:"contactPhone",label:"담당자 연락처",type:"tel",lv:"sec",more:true},
   {k:"contactEmail",label:"담당자 이메일",type:"email",lv:"sec",more:true},
@@ -555,7 +556,7 @@ function viewCompanies(){
 
 function viewCompany(c){
   const s=companyStats(c.id), shown=reveal.has(c.id);
-  const info=COMPANY_FIELDS.filter(f=>!["name","consentPublic"].includes(f.k)).map(f=>{
+  const info=COMPANY_FIELDS.filter(f=>!["name","consentPublic","expoIds"].includes(f.k)).map(f=>{
     let v=c[f.k];if(v===undefined||v==="")v=`<span class="muted">-</span>`;
     else if(f.lv==="sec"&&!shown)v=`<span class="mask">••••••</span>`;
     else v=f.type==="url"&&/^https?:\/\//.test(v)?`<a href="${h(v)}" target="_blank" rel="noopener">${h(v)}</a>`:h(v);
@@ -660,7 +661,7 @@ function fieldHTML(f,val){
   const id="f_"+f.k, req=f.req?" required":"";
   const lab=`<label for="${id}">${h(f.label)}${f.req?' <span style="color:var(--accent)">*</span>':""}${lvBadge(f.lv)}</label>`;
   const hint=f.hint?`<span class="hint">${h(f.hint)}</span>`:"";
-  const wide=f.wide||["textarea","companies"].includes(f.type)?" wide":"";
+  const wide=f.wide||["textarea","companies","expos"].includes(f.type)?" wide":"";
   let inp;
   switch(f.type){
     case "textarea":inp=`<textarea id="${id}" name="${f.k}"${req}>${h(val??"")}</textarea>`;break;
@@ -668,6 +669,8 @@ function fieldHTML(f,val){
     case "check":inp=`<label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="${id}" name="${f.k}" ${val?"checked":""}> 예</label>`;break;
     case "period":inp=`<select id="${id}" name="${f.k}"${req}>${periods().map(p=>`<option value="${p}" ${p===val?"selected":""}>${periodLabel(p)}</option>`).join("")}</select>`;break;
     case "company":inp=`<select id="${id}" name="${f.k}"${req}><option value="">선택</option>${sortCompanies().map(c=>`<option value="${c.id}" ${c.id===val?"selected":""}>${h(c.name)}</option>`).join("")}</select>`;break;
+    case "expos":{const set=new Set(val||[]);const list=[...DB.expos].sort((a,b)=>(b.start||"").localeCompare(a.start||""));
+      inp=`<div class="checks" data-multi="${f.k}">${list.map(e=>`<label><input type="checkbox" value="${e.id}" ${set.has(e.id)?"checked":""}> ${h(e.name)}${e.start?` <span class="muted small">${h(e.start.slice(0,4))}</span>`:""}</label>`).join("")||`<span class="small muted">등록된 박람회가 없습니다. 박람회 탭에서 먼저 추가하세요.</span>`}</div>`;break}
     case "companies":{const set=new Set(val||[]);inp=`<div class="checks" data-multi="${f.k}">${sortCompanies().map(c=>`<label><input type="checkbox" value="${c.id}" ${set.has(c.id)?"checked":""}> ${h(c.name)}</label>`).join("")||`<span class="small muted">먼저 기업을 등록하세요</span>`}</div>`;break}
     default:inp=`<input type="${f.type||"text"}" id="${id}" name="${f.k}" value="${h(val??"")}"${f.type==="number"?' step="any" inputmode="decimal"':""}${req}>`;
   }
@@ -690,7 +693,7 @@ function openForm(title,defs,value,onSave,onDelete,extra=""){
   const form=document.getElementById("mf");
   form.onsubmit=e=>{e.preventDefault();const out={};
     for(const f of defs){
-      if(f.type==="companies"){out[f.k]=[...form.querySelectorAll(`[data-multi="${f.k}"] input:checked`)].map(x=>x.value);continue}
+      if(f.type==="companies"||f.type==="expos"){out[f.k]=[...form.querySelectorAll(`[data-multi="${f.k}"] input:checked`)].map(x=>x.value);continue}
       const el=form.elements[f.k];if(!el)continue;
       if(f.type==="check")out[f.k]=el.checked;
       else if(f.type==="number")out[f.k]=el.value===""?"":Number(el.value);
@@ -703,11 +706,17 @@ function openForm(title,defs,value,onSave,onDelete,extra=""){
 
 function editCompany(c){
   const isNew=!c;c=c||{joinedYear:new Date().getFullYear()};
-  openForm(isNew?"기업 등록":"기업 정보 편집",COMPANY_FIELDS,c,v=>{
+  // 참가 박람회: 편집이면 현재 연결된 박람회, 새 등록이면 가장 최근 박람회를 미리 체크
+  const latest=[...DB.expos].sort((a,b)=>(b.start||"").localeCompare(a.start||""))[0];
+  const expoIds=isNew?(latest?[latest.id]:[]):DB.expos.filter(e=>(e.companyIds||[]).includes(c.id)).map(e=>e.id);
+  openForm(isNew?"기업 등록":"기업 정보 편집",COMPANY_FIELDS,{...c,expoIds},v=>{
     const dup=DB.companies.find(x=>x.id!==c.id&&normName(x.name)===normName(v.name));
     if(dup){document.getElementById("mfErr").textContent="같은 이름의 기업이 이미 있습니다.";return false}
-    if(isNew){const n={id:uid(),createdAt:new Date().toISOString(),...v};DB.companies.push(n);UI.company=n.id;UI.tab="companies";saveUI()}
+    const picked=new Set(v.expoIds||[]);delete v.expoIds;
+    let target=c;
+    if(isNew){target={id:uid(),createdAt:new Date().toISOString(),...v};DB.companies.push(target);UI.company=target.id;UI.tab="companies";saveUI()}
     else Object.assign(c,v,{updatedAt:new Date().toISOString()});
+    DB.expos.forEach(e=>{const ids=new Set(e.companyIds||[]);picked.has(e.id)?ids.add(target.id):ids.delete(target.id);e.companyIds=[...ids]});
   },isNew?null:()=>{
     if(!confirm(`‘${c.name}’과 이 기업의 실적 ${DB.reports.filter(r=>r.companyId===c.id).length}건을 삭제합니다. 활동기록은 남고 기업 연결만 풀립니다.`))return;
     DB.companies=DB.companies.filter(x=>x!==c);DB.reports=DB.reports.filter(r=>r.companyId!==c.id);
@@ -976,7 +985,7 @@ function exportCSV(k){
   const inc=document.getElementById("incSec")?.checked;
   if(inc&&!confirm("대외비 항목을 포함합니다. 파일을 외부로 보내지 마세요."))return;
   let cols,rows;
-  if(k==="companies"){cols=COMPANY_FIELDS.filter(f=>inc||f.lv!=="sec");rows=sortCompanies().map(c=>cols.map(f=>f.type==="check"?(c[f.k]?"Y":"N"):c[f.k]))}
+  if(k==="companies"){cols=COMPANY_FIELDS.filter(f=>inc||f.lv!=="sec");rows=sortCompanies().map(c=>cols.map(f=>f.type==="check"?(c[f.k]?"Y":"N"):f.type==="expos"?DB.expos.filter(e=>(e.companyIds||[]).includes(c.id)).map(e=>e.name):c[f.k]))}
   else if(k==="reports"){cols=[{label:"기업"},...REPORT_FIELDS.filter(f=>f.k!=="companyId"&&(inc||f.lv!=="sec"))];rows=[...DB.reports].sort((a,b)=>a.period.localeCompare(b.period)).map(r=>[cname(r.companyId),...cols.slice(1).map(f=>f.k==="period"?periodLabel(r.period):r[f.k])])}
   else{const list=DB.activities.filter(a=>inc||a.level!=="sec").sort((a,b)=>a.date.localeCompare(b.date));
     cols=[{label:"날짜"},{label:"구분"},{label:"제목"},{label:"관련 기업"},{label:"장소"},{label:"참석자"},{label:"금액(만원)"},{label:"내용"},{label:"공개범위"}];
