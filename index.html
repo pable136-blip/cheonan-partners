@@ -294,7 +294,7 @@ const REPORT_FIELDS = [
   {k:"contractAmount",label:"계약 금액(백만원)",type:"number",lv:"int",unit:"백만원"},
   {k:"overseasContracts",label:"그중 해외 계약 건수",type:"number",lv:"int",unit:"건"},
   {k:"overseasCountries",label:"해외 계약·협의 국가",lv:"int",hint:"예: 스페인, 베트남"},
-  {k:"mous",label:"MOU·협약 건수",type:"number",lv:"int",unit:"건"},
+  {k:"mous",label:"MOU·LOI 건수",type:"number",lv:"int",unit:"건"},
   {k:"newHires",label:"신규 고용(명)",type:"number",lv:"int",unit:"명"},
   {k:"totalEmployees",label:"분기말 총 직원 수(명)",type:"number",lv:"int",unit:"명"},
   {k:"investment",label:"투자 유치(백만원)",type:"number",lv:"sec",unit:"백만원"},
@@ -314,7 +314,7 @@ const EXPO_FIELDS = [
   {k:"companyIds",label:"참가 기업",type:"companies",wide:true},
   {k:"meetings",label:"현장 상담 건수",type:"number"},
   {k:"consultUsd",label:"상담액(US$)",type:"number",lv:"int",hint:"상담에서 논의된 금액 규모(계약 전), 달러 그대로 예: 1500000"},
-  {k:"mous",label:"현장 MOU 건수",type:"number"},
+  {k:"mous",label:"현장 MOU·LOI 건수",type:"number"},
   {k:"onsiteContracts",label:"현장 계약 건수",type:"number"},
   {k:"contractUsd",label:"계약액(US$)",type:"number",lv:"int",hint:"실제로 체결한 계약 금액, 달러 그대로"},
   {k:"memo",label:"결과 메모",type:"textarea",wide:true}
@@ -499,7 +499,7 @@ function viewDash(){
     <div class="kpi"><div class="l">참여기업</div><div class="v">${active.length}<small>곳</small></div><div class="s">전체 등록 ${DB.companies.length}곳</div></div>
     <div class="kpi"><div class="l">누적 계약</div><div class="v">${fmt(all.contracts)}<small>건</small></div><div class="s">${fmt(all.contractAmount)}백만원 · 해외 ${fmt(all.overseasContracts)}건</div></div>
     <div class="kpi"><div class="l">누적 신규 고용</div><div class="v">${fmt(all.newHires)}<small>명</small></div><div class="s">기업 보고 기준</div></div>
-    <div class="kpi"><div class="l">누적 MOU·협약</div><div class="v">${fmt(all.mous)}<small>건</small></div><div class="s">투자유치 ${fmt(all.investment)}백만원</div></div>
+    <div class="kpi"><div class="l">누적 MOU·LOI</div><div class="v">${fmt(all.mous)}<small>건</small></div><div class="s">투자유치 ${fmt(all.investment)}백만원</div></div>
     <div class="kpi"><div class="l">${yr}년 활동기록</div><div class="v">${actsYr.length}<small>건</small></div><div class="s">면담 ${actsYr.filter(a=>a.type==="면담").length} · 네트워킹 ${actsYr.filter(a=>a.type==="네트워킹").length}</div></div>
   </div>
   <div class="grid g2">
@@ -516,7 +516,7 @@ function viewDash(){
   </div>
   <div class="grid g2">
     <div class="card"><h3>분기별 실적 합계</h3>
-      ${pRows.length?`<div class="tbl-wrap"><table><thead><tr><th>분기</th><th class="num">제출</th><th class="num">계약(건)</th><th class="num">금액(백만원)</th><th class="num">신규고용</th><th class="num">MOU</th></tr></thead><tbody>
+      ${pRows.length?`<div class="tbl-wrap"><table><thead><tr><th>분기</th><th class="num">제출</th><th class="num">계약(건)</th><th class="num">금액(백만원)</th><th class="num">신규고용</th><th class="num">MOU·LOI</th></tr></thead><tbody>
       ${pRows.map(p=>{const s=sumReports(byP[p]);return `<tr><td>${periodLabel(p)}</td><td class="num">${byP[p].length}</td><td class="num">${fmt(s.contracts)}</td><td class="num">${fmt(s.contractAmount)}</td><td class="num">${fmt(s.newHires)}</td><td class="num">${fmt(s.mous)}</td></tr>`}).join("")}
       </tbody></table></div>`:`<div class="empty">아직 실적이 없습니다</div>`}
     </div>
@@ -571,7 +571,7 @@ function viewCompany(c){
   <div class="kpis">
     <div class="kpi"><div class="l">누적 계약</div><div class="v">${fmt(s.sum.contracts)}<small>건</small></div><div class="s">${fmt(s.sum.contractAmount)}백만원</div></div>
     <div class="kpi"><div class="l">누적 신규 고용</div><div class="v">${fmt(s.sum.newHires)}<small>명</small></div><div class="s">${s.employees!=null?`최근 총원 ${fmt(s.employees)}명`:""}${c.employeesBase?` / 참여 당시 ${fmt(c.employeesBase)}명`:""}</div></div>
-    <div class="kpi"><div class="l">MOU·협약</div><div class="v">${fmt(s.sum.mous)}<small>건</small></div><div class="s">해외 계약 ${fmt(s.sum.overseasContracts)}건</div></div>
+    <div class="kpi"><div class="l">MOU·LOI</div><div class="v">${fmt(s.sum.mous)}<small>건</small></div><div class="s">해외 계약 ${fmt(s.sum.overseasContracts)}건</div></div>
     <div class="kpi"><div class="l">활동기록</div><div class="v">${s.acts.length}<small>건</small></div><div class="s">최근 ${s.lastContact||"-"}</div></div>
   </div>
   <div class="card"><div class="row"><h3 style="margin:0">분기 실적</h3><span class="spacer"></span><button class="btn sm" data-act="newReport" data-c="${c.id}">+ 실적 입력</button></div>
@@ -581,7 +581,7 @@ function viewCompany(c){
 }
 
 function reportTable(reps,showCompany=true){
-  return `<div class="tbl-wrap"><table><thead><tr>${showCompany?"<th>기업</th>":""}<th>분기</th><th class="num">계약</th><th class="num">금액(백만원)</th><th class="num">해외</th><th class="num">MOU</th><th class="num">신규고용</th><th class="num">총원</th><th class="num">투자${lvBadge("sec")}</th><th>출처</th></tr></thead><tbody>
+  return `<div class="tbl-wrap"><table><thead><tr>${showCompany?"<th>기업</th>":""}<th>분기</th><th class="num">계약</th><th class="num">금액(백만원)</th><th class="num">해외</th><th class="num">MOU·LOI</th><th class="num">신규고용</th><th class="num">총원</th><th class="num">투자${lvBadge("sec")}</th><th>출처</th></tr></thead><tbody>
   ${reps.map(r=>`<tr class="click" data-act="editReport" data-id="${r.id}">${showCompany?`<td><b>${h(cname(r.companyId))}</b></td>`:""}<td>${periodLabel(r.period)}</td>
   <td class="num">${fmt(r.contracts)}</td><td class="num">${fmt(r.contractAmount)}</td><td class="num">${fmt(r.overseasContracts)}</td><td class="num">${fmt(r.mous)}</td>
   <td class="num">${fmt(r.newHires)}</td><td class="num">${r.totalEmployees!==""&&r.totalEmployees!=null?fmt(r.totalEmployees):"-"}</td><td class="num">${fmt(r.investment)}</td>
@@ -624,7 +624,7 @@ function viewExpos(){
     <div>${ids.length?ids.map(id=>`<span class="chip blue">${h(cname(id))}</span>`).join(""):`<span class="muted small">참가 기업을 연결하세요</span>`}</div>
     <div class="kpis" style="margin:14px 0 0">
       <div class="kpi"><div class="l">현장 상담</div><div class="v">${fmt(e.meetings)}<small>건</small></div><div class="s">상담액 ${usd(e.consultUsd)}</div></div>
-      <div class="kpi"><div class="l">현장 계약</div><div class="v">${fmt(e.onsiteContracts)}<small>건</small></div><div class="s">계약액 ${usd(e.contractUsd)} · MOU ${fmt(e.mous)}건</div></div>
+      <div class="kpi"><div class="l">현장 계약</div><div class="v">${fmt(e.onsiteContracts)}<small>건</small></div><div class="s">계약액 ${usd(e.contractUsd)} · MOU·LOI ${fmt(e.mous)}건</div></div>
       <div class="kpi"><div class="l">참가기업 이후 계약</div><div class="v">${fmt(s.contracts)}<small>건</small></div><div class="s">${fmt(s.contractAmount)}백만원 (박람회 분기~)</div></div>
       <div class="kpi"><div class="l">참가기업 이후 신규고용</div><div class="v">${fmt(s.newHires)}<small>명</small></div><div class="s">분기 실적 합계</div></div>
     </div>${e.memo?`<p class="small" style="white-space:pre-wrap;margin:12px 0 0">${h(e.memo)}</p>`:""}</div>`}).join("")||`<div class="card empty">박람회를 추가하세요</div>`}`;
@@ -994,8 +994,8 @@ function publicSummary(){
   const html=`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>참여기업 성과 요약</title><style>body{font-family:"Malgun Gothic",sans-serif;max-width:860px;margin:30px auto;padding:0 20px;color:#1d1d1f;line-height:1.6}h1{color:#1c4690;font-size:22px}table{border-collapse:collapse;width:100%;margin:10px 0 24px}th,td{border:1px solid #ccc;padding:6px 8px;font-size:14px}th{background:#eef1f6}td.n{text-align:right}.m{color:#666;font-size:13px}</style></head><body>
   <h1>해외 AI·스마트시티 박람회 참여기업 성과 요약</h1><p class="m">${h(DB.settings.dept||"천안시")} · ${today()} 기준 · 기업 보고 자료 집계</p>
   <h2>전체 성과 (참여기업 ${DB.companies.filter(c=>c.status!=="종료").length}곳)</h2>
-  <table><tr><th>계약</th><th>계약 금액</th><th>해외 계약</th><th>MOU·협약</th><th>신규 고용</th></tr><tr><td class="n">${fmt(all.contracts)}건</td><td class="n">${fmt(all.contractAmount)}백만원</td><td class="n">${fmt(all.overseasContracts)}건</td><td class="n">${fmt(all.mous)}건</td><td class="n">${fmt(all.newHires)}명</td></tr></table>
-  <h2>박람회 참가</h2><table><tr><th>박람회</th><th>기간</th><th>개최지</th><th>참가 기업 수</th><th>현장 상담</th><th>현장 계약</th><th>MOU</th></tr>${[...DB.expos].sort((a,b)=>(a.start||"").localeCompare(b.start||"")).map(e=>`<tr><td>${h(e.name)}</td><td>${h(e.start||"")}${e.end?"~"+h(e.end):""}</td><td>${h(e.city||"")}</td><td class="n">${(e.companyIds||[]).length}곳</td><td class="n">${fmt(e.meetings)}건</td><td class="n">${fmt(e.onsiteContracts)}건</td><td class="n">${fmt(e.mous)}건</td></tr>`).join("")}</table>
+  <table><tr><th>계약</th><th>계약 금액</th><th>해외 계약</th><th>MOU·LOI</th><th>신규 고용</th></tr><tr><td class="n">${fmt(all.contracts)}건</td><td class="n">${fmt(all.contractAmount)}백만원</td><td class="n">${fmt(all.overseasContracts)}건</td><td class="n">${fmt(all.mous)}건</td><td class="n">${fmt(all.newHires)}명</td></tr></table>
+  <h2>박람회 참가</h2><table><tr><th>박람회</th><th>기간</th><th>개최지</th><th>참가 기업 수</th><th>현장 상담</th><th>현장 계약</th><th>MOU·LOI</th></tr>${[...DB.expos].sort((a,b)=>(a.start||"").localeCompare(b.start||"")).map(e=>`<tr><td>${h(e.name)}</td><td>${h(e.start||"")}${e.end?"~"+h(e.end):""}</td><td>${h(e.city||"")}</td><td class="n">${(e.companyIds||[]).length}곳</td><td class="n">${fmt(e.meetings)}건</td><td class="n">${fmt(e.onsiteContracts)}건</td><td class="n">${fmt(e.mous)}건</td></tr>`).join("")}</table>
   ${pub.length?`<h2>기업별 성과 (공개 동의 기업)</h2><table><tr><th>기업</th><th>분야</th><th>주요 제품·서비스</th><th>계약</th><th>신규 고용</th></tr>${pub.map(c=>{const s=sumReports(DB.reports.filter(r=>r.companyId===c.id));return `<tr><td>${h(c.name)}</td><td>${h(c.field||"")}</td><td>${h(c.products||"")}</td><td class="n">${fmt(s.contracts)}건</td><td class="n">${fmt(s.newHires)}명</td></tr>`}).join("")}</table>`:""}
   ${donations.length?`<h2>지역사회 공헌</h2><p>참여기업 기부·사회공헌 ${donations.length}건${donations.some(d=>d.amount)?`, 총 ${fmt(donations.reduce((s,d)=>s+num(d.amount),0))}만원`:""}</p>`:""}
   ${pubActs.length?`<h2>주요 활동 (공개 기록)</h2><ul>${pubActs.slice(0,15).map(a=>`<li>${h(a.date)} [${h(a.type)}] ${h(a.title)}</li>`).join("")}</ul>`:""}
