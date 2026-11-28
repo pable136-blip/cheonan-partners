@@ -383,6 +383,8 @@ function periods(){const out=[];let p=periodOf();const stop="2024-H2";while(p!==
 function byId(list,id){return list.find(x=>x.id===id)}
 function cname(id){const c=byId(DB.companies,id);return c?c.name:"(삭제된 기업)"}
 // 기업 목록용: 최근 참여 연도가 늦은 순 → 같은 해는 가나다순, 참여 연도가 없으면 맨 뒤
+// 박람회는 최근 것이 앞
+function exposNewest(list){return [...list].sort((a,b)=>(b.start||"").localeCompare(a.start||""))}
 function sortByYear(list){const ly=c=>Math.max(0,...(c.joinedYears||[]).map(Number));return [...list].sort((a,b)=>ly(b)-ly(a)||a.name.localeCompare(b.name,"ko"))}
 function sortCompanies(){return [...DB.companies].sort((a,b)=>a.name.localeCompare(b.name,"ko"))}
 function toast(msg){const t=document.createElement("div");t.className="toast";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
@@ -464,7 +466,7 @@ function companyStats(cid){
   const acts=DB.activities.filter(a=>(a.companyIds||[]).includes(cid)).sort((a,b)=>b.date.localeCompare(a.date));
   const latestEmp=reps.find(r=>r.totalEmployees!==undefined&&r.totalEmployees!=="");
   return {reps,acts,sum:sumReports(reps),lastPeriod:reps[0]?.period||"",lastContact:acts[0]?.date||"",employees:latestEmp?num(latestEmp.totalEmployees):null,
-    expos:DB.expos.filter(e=>(e.companyIds||[]).includes(cid))}
+    expos:exposNewest(DB.expos.filter(e=>(e.companyIds||[]).includes(cid)))}
 }
 
 /* ===================== 화면 ===================== */
@@ -1039,7 +1041,7 @@ function exportCSV(k){
   const inc=document.getElementById("incSec")?.checked;
   if(inc&&!confirm("대외비 항목을 포함합니다. 파일을 외부로 보내지 마세요."))return;
   let cols,rows;
-  if(k==="companies"){cols=COMPANY_FIELDS.filter(f=>inc||f.lv!=="sec");rows=sortCompanies().map(c=>cols.map(f=>f.type==="check"?(c[f.k]?"Y":"N"):f.type==="expos"?DB.expos.filter(e=>(e.companyIds||[]).includes(c.id)).map(e=>e.name):f.type==="empByYear"?fmtEmp(c[f.k]):f.type==="years"?fmtYears(c[f.k]):c[f.k]))}
+  if(k==="companies"){cols=COMPANY_FIELDS.filter(f=>inc||f.lv!=="sec");rows=sortCompanies().map(c=>cols.map(f=>f.type==="check"?(c[f.k]?"Y":"N"):f.type==="expos"?exposNewest(DB.expos.filter(e=>(e.companyIds||[]).includes(c.id))).map(e=>e.name):f.type==="empByYear"?fmtEmp(c[f.k]):f.type==="years"?fmtYears(c[f.k]):c[f.k]))}
   else if(k==="reports"){cols=[{label:"기업"},...REPORT_FIELDS.filter(f=>f.k!=="companyId"&&(inc||f.lv!=="sec"))];rows=[...DB.reports].sort((a,b)=>a.period.localeCompare(b.period)).map(r=>[cname(r.companyId),...cols.slice(1).map(f=>f.k==="period"?periodLabel(r.period):r[f.k])])}
   else{const list=DB.activities.filter(a=>inc||a.level!=="sec").sort((a,b)=>a.date.localeCompare(b.date));
     cols=[{label:"날짜"},{label:"구분"},{label:"제목"},{label:"관련 기업"},{label:"장소"},{label:"참석자"},{label:"금액(만원)"},{label:"내용"},{label:"공개범위"}];
@@ -1055,7 +1057,7 @@ function publicSummary(){
   <h1>해외 AI·스마트시티 박람회 참여기업 성과 요약</h1><p class="m">${h(DB.settings.dept||"천안시")} · ${today()} 기준 · 기업 보고 자료 집계</p>
   <h2>전체 성과 (참여기업 ${DB.companies.length}곳)</h2>
   <table><tr><th>계약</th><th>계약 금액</th><th>해외 계약</th><th>MOU·LOI</th><th>신규 고용</th></tr><tr><td class="n">${fmt(all.contracts)}건</td><td class="n">${fmt(all.contractAmount)}백만원</td><td class="n">${fmt(all.overseasContracts)}건</td><td class="n">${fmt(all.mous)}건</td><td class="n">${fmt(all.newHires)}명</td></tr></table>
-  <h2>박람회 참가</h2><table><tr><th>박람회</th><th>기간</th><th>개최지</th><th>참가 기업 수</th><th>현장 상담</th><th>현장 계약</th><th>MOU·LOI</th></tr>${[...DB.expos].sort((a,b)=>(a.start||"").localeCompare(b.start||"")).map(e=>`<tr><td>${h(e.name)}</td><td>${h(e.start||"")}${e.end?"~"+h(e.end):""}</td><td>${h(e.city||"")}</td><td class="n">${(e.companyIds||[]).length}곳</td><td class="n">${fmt(e.meetings)}건</td><td class="n">${fmt(e.onsiteContracts)}건</td><td class="n">${fmt(e.mous)}건</td></tr>`).join("")}</table>
+  <h2>박람회 참가</h2><table><tr><th>박람회</th><th>기간</th><th>개최지</th><th>참가 기업 수</th><th>현장 상담</th><th>현장 계약</th><th>MOU·LOI</th></tr>${exposNewest(DB.expos).map(e=>`<tr><td>${h(e.name)}</td><td>${h(e.start||"")}${e.end?"~"+h(e.end):""}</td><td>${h(e.city||"")}</td><td class="n">${(e.companyIds||[]).length}곳</td><td class="n">${fmt(e.meetings)}건</td><td class="n">${fmt(e.onsiteContracts)}건</td><td class="n">${fmt(e.mous)}건</td></tr>`).join("")}</table>
   ${pub.length?`<h2>기업별 성과 (공개 동의 기업)</h2><table><tr><th>기업</th><th>주요 제품·서비스</th><th>계약</th><th>신규 고용</th></tr>${pub.map(c=>{const s=sumReports(DB.reports.filter(r=>r.companyId===c.id));return `<tr><td>${h(c.name)}</td><td>${h(c.products||"")}</td><td class="n">${fmt(s.contracts)}건</td><td class="n">${fmt(s.newHires)}명</td></tr>`}).join("")}</table>`:""}
   ${donations.length?`<h2>지역사회 공헌</h2><p>참여기업 기부·사회공헌 ${donations.length}건${donations.some(d=>d.amount)?`, 총 ${fmt(donations.reduce((s,d)=>s+num(d.amount),0))}만원`:""}</p>`:""}
   ${pubActs.length?`<h2>주요 활동 (공개 기록)</h2><ul>${pubActs.slice(0,15).map(a=>`<li>${h(a.date)} [${h(a.type)}] ${h(a.title)}</li>`).join("")}</ul>`:""}
