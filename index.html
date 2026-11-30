@@ -1176,11 +1176,23 @@ function syncSt(){try{return JSON.parse(localStorage.getItem(SYNC_LS))||{base:0,
 function syncSave(st){try{localStorage.setItem(SYNC_LS,JSON.stringify(st))}catch(e){}}
 function ghOn(){return !!(DB&&KEY&&DB.settings.gh&&DB.settings.gh.on&&DB.settings.gh.token)}
 function syncOn(){return ghOn()||!!(DB&&KEY&&DB.settings.syncOn&&inbox()&&inbox().url)}
-function setSync(t){const el=document.getElementById("syncState");if(el)el.textContent=t}
-function syncTouched(){if(syncApplying||!syncOn())return;const st=syncSt();st.dirty=true;syncSave(st);clearTimeout(syncPushT);syncPushT=setTimeout(()=>syncPush().catch(e=>{setSync("⚠ 동기화 실패");console.error(e)}),4000);setSync("🔄 동기화 대기")}
+function setSync(t){const el=document.getElementById("syncState");if(el){el.textContent=t;el.title="";el.style.cursor="";el.onclick=null}}
+/* 동기화 실패: 이유를 알 수 있게 상태 표시를 누르면 원인과 조치를 보여 준다 */
+let syncLastErr="";
+function syncWhy(e){const m=String(e&&e.message||e||"");
+  if(e instanceof TypeError||/fetch|network|load failed/i.test(m))return "이 PC에서 GitHub(api.github.com)에 접속하지 못했습니다.\n- 인터넷 연결이 끊겼거나\n- 회사·기관 내부망(보안 프로그램)에서 GitHub 접속을 막고 있을 수 있습니다.\n\n같은 PC에서 https://api.github.com 이 열리는지 확인하고, 막혀 있으면 전산 담당자에게 api.github.com 허용을 요청하세요.";
+  if(/토큰|401/.test(m))return "GitHub 토큰이 만료되었거나 지워졌습니다.\n\nGitHub에서 토큰을 새로 만든 뒤(Contents: Read and write, cheonan-partners 저장소) 자료관리 → 여러 PC 동기화에서 다시 연결하세요. 토큰 만료일이 지나면 이 메시지가 나옵니다.";
+  if(/권한|403/.test(m))return "GitHub 토큰 권한이 부족하거나, 잠시 요청이 너무 많았습니다.\n\n몇 분 뒤 자동으로 다시 시도합니다. 계속되면 토큰 권한이 'cheonan-partners 저장소 · Contents: Read and write'인지 확인하세요.";
+  if(/저장소|404/.test(m))return "GitHub 저장소(또는 vault 가지)를 찾지 못했습니다. 저장소 이름이나 공개 설정이 바뀌었는지 확인하세요.";
+  if(/decrypt|OperationError/i.test(m))return "공용 자료를 이 PC의 암호로 풀지 못했습니다. 다른 PC에서 암호를 바꿨다면 잠금 후 새 암호로 다시 여세요.";
+  return "동기화 중 오류가 났습니다: "+m}
+function syncFail(e){console.error(e);syncLastErr=syncWhy(e);const el=document.getElementById("syncState");if(!el)return;
+  el.textContent="⚠ 동기화 연결 실패 (눌러서 이유 보기)";el.title=syncLastErr;el.style.cursor="pointer";
+  el.onclick=async()=>{alert(syncLastErr+"\n\n[확인]을 누르면 지금 다시 시도합니다.");try{await syncPull(true);if(syncSt().dirty)await syncPush();render()}catch(err){syncFail(err)}}}
+function syncTouched(){if(syncApplying||!syncOn())return;const st=syncSt();st.dirty=true;syncSave(st);clearTimeout(syncPushT);syncPushT=setTimeout(()=>syncPush().catch(e=>{syncFail(e)}),4000);setSync("🔄 동기화 대기")}
 function syncStart(){clearInterval(syncTimer);syncTimer=null;setSync("");if(!syncOn())return;syncPaused=false;
-  (async()=>{try{await syncPull(false);if(syncSt().dirty)await syncPush()}catch(e){setSync("⚠ 동기화 연결 실패");console.error(e)}})();
-  syncTimer=setInterval(()=>syncPull(false).catch(e=>setSync("⚠ 동기화 연결 실패")),2*60*1000)}
+  (async()=>{try{await syncPull(false);if(syncSt().dirty)await syncPush()}catch(e){syncFail(e)}})();
+  syncTimer=setInterval(()=>syncPull(false).catch(syncFail),2*60*1000)}
 function localEnv(){try{return JSON.parse(localStorage.getItem(STORE_ENC))}catch(e){return null}}
 async function syncPush(force,always){
   if(ghOn()||(always&&DB&&DB.settings.gh&&DB.settings.gh.token))return ghPush(force);
@@ -1479,7 +1491,7 @@ const ACTIONS={
   ghEnable:()=>ghEnable(),
   ghChangeToken:async()=>{const t=prompt("새 GitHub 토큰(github_pat_…)을 붙여 넣으세요");if(!t)return;try{await ghGet(t.trim());DB.settings.gh.token=t.trim();commit();toast("토큰을 바꿨습니다")}catch(e){alert("토큰을 확인하지 못했습니다: "+e.message)}},
   ghOff:async()=>{if(!confirm("모든 PC에서 GitHub 동기화를 끕니다(각 PC의 자료는 그대로 남습니다)."))return;DB.settings.gh.on=false;try{await ghPush(true)}catch(e){}syncStart();render()},
-  syncNow:async()=>{try{await syncPull(true);if(syncSt().dirty)await syncPush();render()}catch(e){alert("동기화 실패: "+e.message)}},
+  syncNow:async()=>{try{await syncPull(true);if(syncSt().dirty)await syncPush();render()}catch(e){syncFail(e);alert(syncLastErr)}},
   syncCopyCode:()=>copy(syncCode(),"다른 PC 연결 코드를 복사했습니다. 다른 PC의 첫 화면에서 ‘다른 PC 자료 불러오기’에 붙여 넣으세요"),
   syncOff:async()=>{if(!confirm("이 PC를 포함한 모든 PC에서 동기화를 끕니다(각 PC의 자료는 그대로 남습니다)."))return;DB.settings.syncOn=false;try{await syncPush(true,true)}catch(e){}syncStart();render()},
   syncFromOther:()=>syncFromOtherPC(),
