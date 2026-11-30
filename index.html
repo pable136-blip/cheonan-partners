@@ -304,8 +304,8 @@ body{word-break:keep-all;overflow-wrap:break-word}
 "use strict";
 /* ===================== 기본 정의 ===================== */
 const STORE_ENC = "cxp.enc.v1", STORE_PLAIN = "cxp.plain.v1", STORE_UI = "cxp.ui.v1";
-const LV = {pub:"공개", int:"내부", sec:"대외비"};
-const LV_HINT = {pub:"홍보자료에 써도 되는 정보", int:"시 내부 업무용", sec:"화면에서 가려 두고, 외부로 내보낼 때 기본 제외"};
+const LV = {pub:"공개", int:"내부"};
+const LV_HINT = {pub:"홍보자료에 써도 되는 정보", int:"시 내부 업무용"};
 const ACT_TYPES = ["면담","현장방문","기업행사","기부·사회공헌","네트워킹","박람회 현장","수상·인증","기타"];
 const SOURCES = ["기업 제출","담당자 확인","면담 청취"];
 
@@ -408,7 +408,7 @@ function sortCompanies(){return [...DB.companies].sort((a,b)=>a.name.localeCompa
 function toast(msg){const t=document.createElement("div");t.className="toast";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
 function download(name,text,type="application/json"){const b=new Blob([text],{type});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 function normName(s){return String(s||"").replace(/\(주\)|㈜|주식회사|\s/g,"").toLowerCase()}
-function lvBadge(lv){return lv?`<span class="lv ${lv}" title="${h(LV_HINT[lv])}">${LV[lv]}</span>`:""}
+function lvBadge(lv){return lv&&LV[lv]?`<span class="lv ${lv}" title="${h(LV_HINT[lv])}">${LV[lv]}</span>`:""}
 
 /* ===================== 암호화 ===================== */
 const te=new TextEncoder(), td=new TextDecoder();
@@ -453,7 +453,7 @@ function showUnlock(env){
 }
 function showSetup(noOffer){
   lockShell(`<h2>넥스트 스테이지 시작</h2>
-  <p class="small">기업 연락처·계약 금액 같은 대외비 정보가 들어가므로 <b>암호를 설정</b>하는 것을 권장합니다. 데이터는 이 PC 브라우저에 암호화되어 저장됩니다.</p>
+  <p class="small">기업 정보와 계약 금액이 들어가므로 <b>암호를 설정</b>하는 것을 권장합니다. 데이터는 이 PC 브라우저에 암호화되어 저장됩니다.</p>
   ${cryptoOK()?"":`<div class="notice">이 브라우저에서는 암호화 기능을 쓸 수 없습니다. 크롬·엣지 최신 버전에서 열어 주세요.</div>`}
   <form id="setupForm"><div class="f"><label>새 암호 (8자 이상)</label><input type="password" id="pw1" autocomplete="new-password"></div>
   <div class="f"><label>암호 확인</label><input type="password" id="pw2" autocomplete="new-password"></div>
@@ -1401,8 +1401,7 @@ function inboxCard(){
 }
 function csvCell(v){v=Array.isArray(v)?v.join("; "):String(v??"");return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
 function exportCSV(k){
-  const inc=document.getElementById("incSec")?.checked;
-  if(inc&&!confirm("대외비 항목을 포함합니다. 파일을 외부로 보내지 마세요."))return;
+  const inc=false;
   let cols,rows;
   if(k==="companies"){cols=COMPANY_FIELDS.filter(f=>inc||f.lv!=="sec");rows=sortCompanies().map(c=>cols.map(f=>f.type==="check"?(c[f.k]?"Y":"N"):f.type==="expos"?exposNewest(DB.expos.filter(e=>(e.companyIds||[]).includes(c.id))).map(e=>e.name):f.type==="empByYear"?fmtEmp(c[f.k]):f.type==="years"?fmtYears(c[f.k]):c[f.k]))}
   else if(k==="reports"){cols=[{label:"기업"},...REPORT_FIELDS.filter(f=>f.k!=="companyId"&&(inc||f.lv!=="sec"))];rows=[...DB.reports].sort((a,b)=>a.period.localeCompare(b.period)).map(r=>[cname(r.companyId),...cols.slice(1).map(f=>f.k==="period"?periodLabel(r.period):r[f.k])])}
@@ -1410,7 +1409,7 @@ function exportCSV(k){
     cols=[{label:"날짜"},{label:"구분"},{label:"제목"},{label:"관련 기업"},{label:"장소"},{label:"참석자"},{label:"금액(만원)"},{label:"내용"},{label:"공개범위"}];
     rows=list.map(a=>[a.date,a.type,a.title,(a.companyIds||[]).map(cname),a.place,a.attendees,a.amount,a.content,LV[a.level||"int"]])}
   const text="﻿"+[cols.map(c=>c.label),...rows].map(r=>r.map(csvCell).join(",")).join("\r\n");
-  download(`참여기업_${{companies:"기업",reports:"실적",activities:"활동기록"}[k]}_${today()}${inc?"_대외비포함":""}.csv`,text,"text/csv;charset=utf-8");
+  download(`참여기업_${{companies:"기업",reports:"실적",activities:"활동기록"}[k]}_${today()}.csv`,text,"text/csv;charset=utf-8");
 }
 function publicSummary(){
   const all=sumReports(DB.reports);const pub=sortCompanies().filter(c=>c.consentPublic);
@@ -1424,7 +1423,7 @@ function publicSummary(){
   ${pub.length?`<h2>기업별 성과 (공개 동의 기업)</h2><table><tr><th>기업</th><th>주요 제품·서비스</th><th>계약</th><th>신규 고용</th></tr>${pub.map(c=>{const s=sumReports(DB.reports.filter(r=>r.companyId===c.id));return `<tr><td>${h(c.name)}</td><td>${h(c.products||"")}</td><td class="n">${fmt(s.contracts)}건</td><td class="n">${fmt(s.newHires)}명</td></tr>`}).join("")}</table>`:""}
   ${donations.length?`<h2>지역사회 공헌</h2><p>참여기업 기부·사회공헌 ${donations.length}건${donations.some(d=>d.amount)?`, 총 ${fmt(donations.reduce((s,d)=>s+num(d.amount),0))}만원`:""}</p>`:""}
   ${pubActs.length?`<h2>주요 활동 (공개 기록)</h2><ul>${pubActs.slice(0,15).map(a=>`<li>${h(a.date)} [${h(a.type)}] ${h(a.title)}</li>`).join("")}</ul>`:""}
-  <p class="m">※ 개별 기업의 금액·연락처 등 대외비 정보는 포함하지 않았습니다. 공개 동의하지 않은 기업은 합계에만 반영됩니다.</p></body></html>`;
+  <p class="m">※ 개별 기업의 금액 등 세부 정보는 포함하지 않았습니다. 공개 동의하지 않은 기업은 합계에만 반영됩니다.</p></body></html>`;
   const w=window.open(URL.createObjectURL(new Blob([html],{type:"text/html"})),"_blank");
   if(!w)download(`참여기업_공개요약_${today()}.html`,html,"text/html");
 }
