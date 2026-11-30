@@ -318,13 +318,9 @@ const COMPANY_FIELDS = [
   {k:"expoIds",label:"참가 박람회",type:"expos",wide:true,hint:"체크한 박람회의 참가 기업에 자동으로 들어갑니다"},
   {k:"joinedYears",label:"참여 연도",type:"years",lv:"int",wide:true,hint:"참여한 해를 모두 체크하세요. 참가 박람회를 체크하면 그 해도 자동으로 체크됩니다"},
   {k:"employeesByYear",label:"참여 당시 직원 수",type:"empByYear",lv:"int",wide:true,hint:"참가한 해마다 따로 적습니다. 고용이 얼마나 늘었는지 비교하는 기준값입니다"},
-  {k:"contactName",label:"실무 담당자",lv:"sec",more:true},
-  {k:"contactPhone",label:"담당자 연락처",type:"tel",lv:"sec",more:true},
-  {k:"contactEmail",label:"담당자 이메일",type:"email",lv:"sec",more:true},
   {k:"address",label:"소재지",lv:"int",more:true},
   {k:"website",label:"홈페이지",type:"url",lv:"pub",more:true},
-  {k:"consentPublic",label:"실적 공개 동의",type:"check",lv:"int",more:true,hint:"동의한 기업만 공개용 요약에 기업명과 개별 실적이 나옵니다"},
-  {k:"memo",label:"내부 메모",type:"textarea",lv:"sec",wide:true,more:true}
+  {k:"consentPublic",label:"실적 공개 동의",type:"check",lv:"int",more:true,hint:"동의한 기업만 공개용 요약에 기업명과 개별 실적이 나옵니다"}
 ];
 /* 반기 실적: 기본은 기업·반기·계약 건수·계약 금액·해외 계약·신규 고용. 나머지는 '더 입력하기'에 접는다 */
 const REPORT_FIELDS = [
@@ -335,14 +331,11 @@ const REPORT_FIELDS = [
   {k:"overseasContracts",label:"그중 해외 계약 건수",type:"number",lv:"int",unit:"건"},
   {k:"newHires",label:"신규 고용(명)",type:"number",lv:"int",unit:"명"},
   {k:"mous",label:"MOU·LOI 건수",type:"number",lv:"int",unit:"건",more:true,openIfSet:true},
-  {k:"investment",label:"투자 유치(백만원)",type:"number",lv:"sec",unit:"백만원",more:true,openIfSet:true},
   {k:"totalEmployees",label:"반기말 총 직원 수(명)",type:"number",lv:"int",unit:"명",more:true,openIfSet:true},
-  {k:"revenue",label:"반기 매출(백만원)",type:"number",lv:"sec",unit:"백만원",more:true,openIfSet:true},
   {k:"overseasCountries",label:"해외 계약·협의 국가",lv:"int",hint:"예: 스페인, 베트남",more:true,openIfSet:true},
   {k:"certifications",label:"특허·인증·수상",type:"textarea",lv:"pub",more:true,openIfSet:true},
   {k:"expoRelated",label:"박람회 연계 성과",type:"textarea",lv:"int",hint:"박람회에서 만난 바이어와의 후속 진행 등",wide:true,more:true,openIfSet:true},
   {k:"suggestions",label:"기업 건의사항",type:"textarea",lv:"int",wide:true,more:true,openIfSet:true},
-  {k:"memo",label:"담당자 메모",type:"textarea",lv:"sec",wide:true,more:true,openIfSet:true},
   {k:"source",label:"자료 출처",type:"select",options:SOURCES,more:true}
 ];
 const EXPO_FIELDS = [
@@ -366,7 +359,6 @@ const ACT_FIELDS = [
   {k:"title",label:"제목",req:true,wide:true,hint:"예: ○○기업 대표 면담 — 해외 실증 협의"},
   {k:"content",label:"내용",type:"textarea",wide:true,hint:"주요 논의, 기업 요청사항, 시 답변"},
   {k:"date",label:"날짜",type:"date",more:true,hint:"비워 두면 오늘"},
-  {k:"level",label:"기록 공개 범위",type:"select",more:true,openIfSet:true,options:[["int","내부"],["sec","대외비"],["pub","공개"]]},
   {k:"amount",label:"금액(만원)",type:"number",more:true,openIfSet:true,hint:"기부·후원 금액 등 해당 시"},
   {k:"companyIds",label:"관련 기업",type:"companies",wide:true,more:true},
   {k:"place",label:"장소",more:true,openIfSet:true},
@@ -444,7 +436,7 @@ function boot(){
   let enc=null,plain=null;
   try{enc=localStorage.getItem(STORE_ENC);plain=localStorage.getItem(STORE_PLAIN)}catch(e){}
   if(enc){showUnlock(JSON.parse(enc))}
-  else if(plain){DB=migrate(JSON.parse(plain));start()}
+  else if(plain){DB=migrate(JSON.parse(plain));start(true)}
   else startFresh();
 }
 function lockShell(inner){document.getElementById("lockRoot").innerHTML=`<div class="lock"><div class="box">${inner}</div></div>`}
@@ -455,7 +447,7 @@ function showUnlock(env){
   <p class="small muted" style="margin-top:16px">암호를 잊었다면 이 PC의 데이터는 열 수 없습니다. 백업 파일이 있으면 <button class="btn link" data-act="resetAll">초기화 후 백업 복원</button>할 수 있습니다.</p>`);
   document.getElementById("unlockForm").onsubmit=async e=>{e.preventDefault();const pw=document.getElementById("pw").value;
     document.getElementById("err").textContent="확인 중…";
-    try{const r=await decryptObj(env,pw);DB=migrate(r.obj);KEY=r.key;SALT=unb64(env.salt);start()}
+    try{const r=await decryptObj(env,pw);DB=migrate(r.obj);KEY=r.key;SALT=unb64(env.salt);start(true)}
     catch(err){document.getElementById("err").textContent="암호가 맞지 않습니다."}};
   ghOffer("lock");
 }
@@ -471,7 +463,7 @@ function showSetup(noOffer){
   <div class="row" style="margin-top:14px"><button class="btn pri" data-act="syncFromOther">다른 PC 자료 불러오기</button><button class="btn" data-act="restoreFromSetup">백업 파일로 복원</button><span class="spacer"></span><button class="btn link" data-act="noPassword">암호 없이 시작</button></div>`);
   document.getElementById("setupForm").onsubmit=async e=>{e.preventDefault();const a=pw1.value,b=pw2.value,err=document.getElementById("err");
     if(a.length<8){err.textContent="8자 이상으로 정해 주세요.";return}if(a!==b){err.textContent="두 암호가 다릅니다.";return}
-    SALT=crypto.getRandomValues(new Uint8Array(16));KEY=await deriveKey(a,SALT);DB=DB||emptyDB();await persist();start()};
+    SALT=crypto.getRandomValues(new Uint8Array(16));KEY=await deriveKey(a,SALT);DB=DB||emptyDB();await persist();start(true)};
   if(!noOffer)ghOffer();
 }
 /* 이 PC에 자료가 없을 때: GitHub에 공용 자료가 있으면 바로 '잠겨 있습니다' 화면(공용 암호로 열기) */
@@ -492,7 +484,7 @@ function showVaultUnlock(cur){
   document.getElementById("vaultForm").onsubmit=async e=>{e.preventDefault();const err=document.getElementById("verr");err.textContent="확인 중…";
     try{const fresh=await ghGet(null).catch(()=>null)||cur;const d=await decryptObj(fresh.data.env,document.getElementById("vpw").value);
       DB=migrate(d.obj);KEY=d.key;SALT=unb64(fresh.data.env.salt);syncSave({base:fresh.sha,dirty:false,last:new Date().toISOString()});
-      syncApplying=true;try{await persist()}finally{syncApplying=false}start();
+      syncApplying=true;try{await persist()}finally{syncApplying=false}start(true);
     }catch(ex){err.textContent="암호가 맞지 않습니다."}};
 }
 function migrate(d){d.settings=d.settings||{};d.archive=d.archive||[];d.companies=d.companies||[];d.expos=d.expos||[];d.reports=d.reports||[];d.activities=d.activities||[];d.pending=d.pending||[];
@@ -504,7 +496,7 @@ function migrate(d){d.settings=d.settings||{};d.archive=d.archive||[];d.companie
       TXT.forEach(f=>{if(r[f]&&!String(m[f]||"").includes(r[f]))m[f]=m[f]?m[f]+" / "+r[f]:r[f]});
       if(r.source==="기업 제출")m.source="기업 제출"});d.reports=out}
   d.pending.forEach(x=>{if(x.j)x.j.period=toHalf(x.j.period)});d.companies.forEach(c=>{if(c.employeesBase!==undefined){if(c.employeesBase!==""&&c.employeesBase!=null){const ey=d.expos.filter(e=>(e.companyIds||[]).includes(c.id)).map(e=>(e.start||"").slice(0,4)).filter(Boolean).sort()[0];const y=String(c.joinedYear||ey||new Date().getFullYear());c.employeesByYear=c.employeesByYear||{};if(c.employeesByYear[y]==null)c.employeesByYear[y]=Number(c.employeesBase)}delete c.employeesBase}});d.companies.forEach(c=>{if(c.joinedYears)return;const ys=new Set(d.expos.filter(e=>(e.companyIds||[]).includes(c.id)).map(e=>parseInt((e.start||"").slice(0,4))).filter(Boolean));if(c.joinedYear)ys.add(Number(c.joinedYear));c.joinedYears=[...ys].sort((a,b)=>a-b);delete c.joinedYear});d.expos.forEach(e=>{const old=[];[["pipelineAmount","상담·계약 추진액"],["consultAmount","상담액"],["contractAmount","계약액"]].forEach(([k,l])=>{if(e[k]!==undefined&&e[k]!==""&&e[k]!==null)old.push(`${l} ${e[k]}백만원`);delete e[k]});if(old.length)e.memo=((e.memo||"")+"\n[달러 전환 전 원화 입력] "+old.join(", ")).trim()});return d}
-function start(){document.getElementById("lockRoot").innerHTML="";document.getElementById("lockBtn").hidden=!KEY;setSave(KEY?"🔐 암호화 저장됨":"저장됨(암호 미설정)");render();armIdle();inboxStart();syncStart()}
+function start(home){document.getElementById("lockRoot").innerHTML="";if(home){UI.tab="home";UI.company=null;saveUI()}document.getElementById("lockBtn").hidden=!KEY;setSave(KEY?"🔐 암호화 저장됨":"저장됨(암호 미설정)");render();armIdle();inboxStart();syncStart()}
 function armIdle(){if(!KEY)return;const reset=()=>{clearTimeout(idleTimer);idleTimer=setTimeout(lockNow,30*60*1000)};["click","keydown","mousemove"].forEach(ev=>document.addEventListener(ev,reset,{passive:true}));reset()}
 async function lockNow(){if(!KEY)return;clearInterval(syncTimer);clearTimeout(syncPushT);if(syncOn()&&syncSt().dirty){try{await persist();await syncPush()}catch(e){}}setSync("");arcClearUrls();_fk=null;clearTimeout(saveTimer);clearInterval(inboxTimer);inboxTimer=null;setInbox("");await persist();DB=null;KEY=null;SALT=null;reveal.clear();document.getElementById("app").innerHTML="";closeModal();boot()}
 
@@ -557,7 +549,7 @@ function homeNotices(){
   const backupOld=!DB.settings.lastBackup||(Date.now()-new Date(DB.settings.lastBackup))>7*864e5;
   return `
   ${DB.companies.length===0?`<div class="card"><h3>처음 사용하시나요?</h3><ol class="small" style="margin:0;padding-left:20px;line-height:1.9">
-    <li><b>기업</b> 탭에서 참여기업 8곳을 등록합니다. 대외비 항목(연락처·사업자번호 등)은 화면에서 가려집니다.</li>
+    <li><b>기업</b> 탭에서 참여기업 8곳을 등록합니다. </li>
     <li><b>박람회</b> 탭에서 SCEWC 등 참가 이력을 기업과 연결합니다.</li>
     <li>반기마다 기업에 <b>제출양식 링크</b>를 보내고, 받은 파일을 <b>자료관리 → 기업 제출파일 가져오기</b>로 불러옵니다.</li>
     <li>면담·기업행사·기부·네트워킹은 <b>활동기록</b>에 바로 남깁니다.</li></ol></div>`:""}
@@ -577,7 +569,7 @@ function reportsOverview(){
   <div class="kpis">
     <div class="kpi"><div class="l">누적 계약</div><div class="v">${fmt(all.contracts)}<small>건</small></div><div class="s">${fmt(all.contractAmount)}백만원 · 해외 ${fmt(all.overseasContracts)}건</div></div>
     <div class="kpi"><div class="l">누적 신규 고용</div><div class="v">${fmt(all.newHires)}<small>명</small></div><div class="s">기업 보고 기준</div></div>
-    <div class="kpi"><div class="l">누적 MOU·LOI</div><div class="v">${fmt(all.mous)}<small>건</small></div><div class="s">투자유치 ${fmt(all.investment)}백만원</div></div>
+    <div class="kpi"><div class="l">누적 MOU·LOI</div><div class="v">${fmt(all.mous)}<small>건</small></div><div class="s">해외 계약 ${fmt(all.overseasContracts)}건</div></div>
   </div>
   <div class="grid g2">
     <div class="card">
@@ -629,7 +621,6 @@ function viewCompany(c){
     return `<div class="${f.wide?"wide":""}" style="${f.wide?"grid-column:1/-1":""}"><div class="k">${h(f.label)}${lvBadge(f.lv)}</div><div class="v">${v}</div></div>`}).join("");
   return `<button class="btn sm back" data-act="closeCompany">← ${{expos:"박람회 참가 이력",activities:"활동기록",dash:"현황",home:"홈"}[UI.companyFrom]||"기업 목록"}</button>
   <div class="card"><div class="row"><h2 style="margin:0">${h(c.name)}</h2>${c.consentPublic?`<span class="chip grn">실적 공개 동의</span>`:`<span class="chip">실적 비공개</span>`}<span class="spacer"></span>
-    <button class="btn sm" data-act="toggleReveal" data-id="${c.id}">${shown?"대외비 가리기":"대외비 보기"}</button>
     ${isPerfTarget(c)?`<button class="btn sm" data-act="copyFormLink" data-id="${c.id}">제출양식 링크 복사</button>`:""}
     <button class="btn sm" data-act="editCompany" data-id="${c.id}">편집</button></div>
     <div class="info-grid" style="margin-top:14px">${info}</div>
@@ -648,10 +639,10 @@ function viewCompany(c){
 }
 
 function reportTable(reps,showCompany=true){
-  return `<div class="tbl-wrap"><table><thead><tr>${showCompany?"<th>기업</th>":""}<th>반기</th><th class="num">계약</th><th class="num">금액(백만원)</th><th class="num">해외</th><th class="num">MOU·LOI</th><th class="num">신규고용</th><th class="num">총원</th><th class="num">투자${lvBadge("sec")}</th><th>출처</th></tr></thead><tbody>
+  return `<div class="tbl-wrap"><table><thead><tr>${showCompany?"<th>기업</th>":""}<th>반기</th><th class="num">계약</th><th class="num">금액(백만원)</th><th class="num">해외</th><th class="num">MOU·LOI</th><th class="num">신규고용</th><th class="num">총원</th><th>출처</th></tr></thead><tbody>
   ${reps.map(r=>`<tr class="click" data-act="editReport" data-id="${r.id}">${showCompany?`<td><b>${h(cname(r.companyId))}</b></td>`:""}<td>${periodLabel(r.period)}</td>
   <td class="num">${fmt(r.contracts)}</td><td class="num">${fmt(r.contractAmount)}</td><td class="num">${fmt(r.overseasContracts)}</td><td class="num">${fmt(r.mous)}</td>
-  <td class="num">${fmt(r.newHires)}</td><td class="num">${r.totalEmployees!==""&&r.totalEmployees!=null?fmt(r.totalEmployees):"-"}</td><td class="num">${fmt(r.investment)}</td>
+  <td class="num">${fmt(r.newHires)}</td><td class="num">${r.totalEmployees!==""&&r.totalEmployees!=null?fmt(r.totalEmployees):"-"}</td>
   <td><span class="chip ${r.source==="기업 제출"?"warn":""}">${h(r.source||"")}</span></td></tr>`).join("")}</tbody></table></div>`;
 }
 
@@ -718,10 +709,9 @@ function viewData(){setTimeout(arcUsage,0);
     <div class="f" style="margin-bottom:10px"><label>제출양식 주소</label><input type="url" value="${h(st.formUrl||defaultFormUrl())}" data-setting="formUrl"><span class="hint">기업이 열 수 있는 곳에 둔 submit.html 주소. 비워 두면 이 파일과 같은 폴더의 submit.html</span></div>
     <div class="f" style="margin-bottom:10px"><label>보낼 곳 안내(이메일 등)</label><input type="text" value="${h(st.sendTo||"")}" data-setting="sendTo" placeholder="예: 천안시 ○○과 홍길동 주무관 (이메일 주소)"></div>
     <div class="row"><button class="btn pri" data-act="importSubmissions">기업 제출파일 가져오기</button><button class="btn" data-act="copyFormLink">공통 링크 복사</button></div></div>
-  <div class="card"><h3>엑셀로 내보내기 (CSV)</h3><p class="small">엑셀에서 바로 열립니다. 대외비 항목은 기본적으로 빠집니다.</p>
-    <label class="small" style="display:flex;gap:6px;align-items:center;margin-bottom:10px"><input type="checkbox" id="incSec"> 대외비 항목 포함 (내부 결재·보고용일 때만)</label>
+  <div class="card"><h3>엑셀로 내보내기 (CSV)</h3><p class="small">엑셀에서 바로 열립니다.</p>
     <div class="row"><button class="btn" data-act="csv" data-k="companies">기업</button><button class="btn" data-act="csv" data-k="reports">실적</button><button class="btn" data-act="csv" data-k="activities">활동기록</button></div></div>
-  <div class="card"><h3>공개용 성과 요약</h3><p class="small">보도자료·홍보용. <b>합계만</b> 나오고, 기업명과 개별 실적은 <b>실적 공개에 동의한 기업만</b> 나옵니다. 대외비 항목은 들어가지 않습니다.</p>
+  <div class="card"><h3>공개용 성과 요약</h3><p class="small">보도자료·홍보용. <b>합계만</b> 나오고, 기업명과 개별 실적은 <b>실적 공개에 동의한 기업만</b> 나옵니다.</p>
     <button class="btn pri" data-act="publicSummary">공개용 요약 만들기</button></div>
   <div class="card"><h3>보안</h3>
     <p class="small">${KEY?"🔐 암호가 설정되어 있고 데이터가 암호화 저장됩니다. 30분 동안 사용하지 않으면 자동으로 잠깁니다.":"⚠ 암호가 설정되지 않았습니다. 이 PC를 쓰는 누구나 열어볼 수 있습니다."}</p>
@@ -1318,7 +1308,7 @@ async function ghOffer(mode){
     try{const fresh=await ghGet(null)||cur;const d=await decryptObj(fresh.data.env,document.getElementById("ghpw").value);
       try{const prev=localStorage.getItem(STORE_ENC);if(prev)localStorage.setItem(SYNC_PREV,prev)}catch(e){}
       DB=migrate(d.obj);KEY=d.key;SALT=unb64(fresh.data.env.salt);syncSave({base:fresh.sha,dirty:false,last:new Date().toISOString()});
-      syncApplying=true;try{await persist()}finally{syncApplying=false}start();toast("저장된 자료를 불러왔습니다. 이제 이 PC도 자동으로 동기화됩니다.");
+      syncApplying=true;try{await persist()}finally{syncApplying=false}start(true);toast("저장된 자료를 불러왔습니다. 이제 이 PC도 자동으로 동기화됩니다.");
     }catch(ex){err.textContent="암호가 맞지 않습니다."}};
 }
 function syncCode(){const ib=inbox();return "NS1-"+btoa(unescape(encodeURIComponent(JSON.stringify({u:ib.url,t:ib.token}))))}
@@ -1344,7 +1334,7 @@ async function syncFromOtherPC(force){
       if(!j.ok)throw new Error(j.error==="unauthorized"?"연결 코드가 맞지 않습니다":j.error);if(!j.env)throw new Error("아직 올라간 자료가 없습니다");
       const d=await decryptObj(j.env,document.getElementById("spw").value).catch(()=>{throw new Error("암호가 맞지 않습니다")});
       DB=migrate(d.obj);KEY=d.key;SALT=unb64(j.env.salt);syncSave({base:j.rev,dirty:false,last:new Date().toISOString()});
-      syncApplying=true;try{await persist()}finally{syncApplying=false}start();toast("다른 PC의 자료를 불러왔습니다. 이제 이 PC도 자동으로 동기화됩니다.");
+      syncApplying=true;try{await persist()}finally{syncApplying=false}start(true);toast("다른 PC의 자료를 불러왔습니다. 이제 이 PC도 자동으로 동기화됩니다.");
     }catch(ex){err.textContent=ex.message}};
 }
 function syncCardHTML(){
@@ -1451,7 +1441,7 @@ const ACTIONS={
   home:()=>{if(!DB)return;if(document.querySelector(".ov")&&!confirm("입력 중인 내용을 닫고 처음 화면으로 갈까요?"))return;closeModal();UI.tab="home";UI.company=null;saveUI();render();scrollTo(0,0)},
   tab:d=>{UI.tab=d.k;UI.companyFrom="";if(d.k!=="companies")UI.company=null;saveUI();render();scrollTo(0,0)},
   lock:()=>lockNow(),
-  noPassword:()=>{if(confirm("암호 없이 시작하면 이 PC를 쓰는 누구나 기업 정보를 볼 수 있습니다. 나중에 자료관리에서 암호를 설정할 수 있습니다.")){DB=DB||emptyDB();persist();start()}},
+  noPassword:()=>{if(confirm("암호 없이 시작하면 이 PC를 쓰는 누구나 기업 정보를 볼 수 있습니다. 나중에 자료관리에서 암호를 설정할 수 있습니다.")){DB=DB||emptyDB();persist();start(true)}},
   restoreFromSetup:()=>doRestore(true),
   resetAll:()=>{if(!confirm("이 PC 브라우저의 관리대장 데이터를 모두 지웁니다(아카이브 사진·파일 포함). 되돌릴 수 없습니다."))return;if(prompt("확인을 위해 ‘삭제’라고 입력하세요")!=="삭제")return;arcClearUrls();_fk=null;try{indexedDB.deleteDatabase(ARC_DB)}catch(e){}
     try{localStorage.removeItem(STORE_ENC);localStorage.removeItem(STORE_PLAIN);localStorage.removeItem(SYNC_LS);localStorage.removeItem(SYNC_PREV)}catch(e){}DB=null;KEY=null;SALT=null;closeModal();document.getElementById("app").innerHTML="";boot()},
