@@ -278,6 +278,8 @@ details.morefields .fgrid{margin-top:8px}
 .arc-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
 .arc-photos img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block}
 .modal.wide-modal{max-width:980px}
+
+.gh-offer{background:var(--violet-soft);margin:-36px -36px 20px;padding:30px 36px 6px;border-radius:20px 20px 0 0}
 </style>
 </head>
 <body>
@@ -466,6 +468,7 @@ function showSetup(){
   document.getElementById("setupForm").onsubmit=async e=>{e.preventDefault();const a=pw1.value,b=pw2.value,err=document.getElementById("err");
     if(a.length<8){err.textContent="8자 이상으로 정해 주세요.";return}if(a!==b){err.textContent="두 암호가 다릅니다.";return}
     SALT=crypto.getRandomValues(new Uint8Array(16));KEY=await deriveKey(a,SALT);DB=DB||emptyDB();await persist();start()};
+  ghOffer();
 }
 function migrate(d){d.settings=d.settings||{};d.archive=d.archive||[];d.companies=d.companies||[];d.expos=d.expos||[];d.reports=d.reports||[];d.activities=d.activities||[];d.pending=d.pending||[];
   if(d.reports.some(r=>/-Q[1-4]$/.test(r.period||""))){const NUM=["contracts","contractAmount","overseasContracts","mous","newHires","investment","revenue"],TXT=["overseasCountries","certifications","expoRelated","suggestions","memo"];
@@ -675,6 +678,7 @@ function viewData(){setTimeout(arcUsage,0);
   const st=DB.settings;
   return `<h2>자료관리</h2>
   <div class="grid g2">
+  ${ghCardHTML()}
   ${inboxCard()}
   <div class="card"><h3>아카이브 파일 백업</h3><p class="small">아카이브의 사진·영상·문서 파일은 용량이 커서 위 백업과 따로 저장합니다. 파일은 암호화된 채로 저장되며, <b>관리대장 백업 파일과 함께 있어야</b> 열 수 있습니다.</p>
     <p class="small muted" id="arcUsage"></p>
@@ -1147,7 +1151,8 @@ function setInbox(t){const el=document.getElementById("inboxState");if(el)el.tex
 const SYNC_LS="cxp.sync.v1",SYNC_PREV="cxp.sync.prev";let syncTimer=null,syncPushT=null,syncBusy=false,syncApplying=false,syncPaused=false;
 function syncSt(){try{return JSON.parse(localStorage.getItem(SYNC_LS))||{base:0,dirty:false}}catch(e){return {base:0,dirty:false}}}
 function syncSave(st){try{localStorage.setItem(SYNC_LS,JSON.stringify(st))}catch(e){}}
-function syncOn(){return !!(DB&&KEY&&DB.settings.syncOn&&inbox()&&inbox().url)}
+function ghOn(){return !!(DB&&KEY&&DB.settings.gh&&DB.settings.gh.on&&DB.settings.gh.token)}
+function syncOn(){return ghOn()||!!(DB&&KEY&&DB.settings.syncOn&&inbox()&&inbox().url)}
 function setSync(t){const el=document.getElementById("syncState");if(el)el.textContent=t}
 function syncTouched(){if(syncApplying||!syncOn())return;const st=syncSt();st.dirty=true;syncSave(st);clearTimeout(syncPushT);syncPushT=setTimeout(()=>syncPush().catch(e=>{setSync("⚠ 동기화 실패");console.error(e)}),4000);setSync("🔄 동기화 대기")}
 function syncStart(){clearInterval(syncTimer);syncTimer=null;setSync("");if(!syncOn())return;syncPaused=false;
@@ -1155,6 +1160,7 @@ function syncStart(){clearInterval(syncTimer);syncTimer=null;setSync("");if(!syn
   syncTimer=setInterval(()=>syncPull(false).catch(e=>setSync("⚠ 동기화 연결 실패")),2*60*1000)}
 function localEnv(){try{return JSON.parse(localStorage.getItem(STORE_ENC))}catch(e){return null}}
 async function syncPush(force,always){
+  if(ghOn()||(always&&DB&&DB.settings.gh&&DB.settings.gh.token))return ghPush(force);
   if((!syncOn()&&!(always&&inbox()&&inbox().url&&KEY))||syncBusy)return;syncBusy=true;
   try{const st=syncSt();if(!force&&!st.dirty)return;  // 바뀐 것이 없으면 올리지 않음
     clearTimeout(saveTimer);await persist();const env=localEnv();if(!env)return;
@@ -1166,6 +1172,7 @@ async function syncPush(force,always){
 }
 async function syncFetch(since){const r=await fetch(inbox().url,{method:"POST",body:JSON.stringify({a:"syncGet",token:inbox().token,since})});const j=await r.json();if(!j.ok)throw new Error(j.error==="unauthorized"?"열쇠가 맞지 않습니다(Apps Script 코드를 새로 붙여 넣으세요)":j.error);return j}
 async function syncPull(manual){
+  if(ghOn())return ghPull(manual);
   if(!syncOn()||syncBusy||syncPaused)return;syncBusy=true;let conflict=false;
   try{const st=syncSt();const j=await syncFetch(st.base);
     if(j.rev>st.base&&j.env){if(st.dirty)conflict=true;else await syncApply(j.env,j.rev)}
@@ -1188,7 +1195,8 @@ async function syncApply(env,rev){
 }
 async function syncConflict(){
   const keepServer=confirm("다른 PC에서 더 최근에 저장한 자료가 있습니다.\n\n[확인] 다른 PC의 자료로 바꾸기 — 이 PC에서 방금 바꾼 내용은 사라집니다(이 PC에 복구용 사본 보관)\n[취소] 이 PC의 자료로 덮어쓰기 — 다른 PC에서 바꾼 내용이 사라집니다");
-  if(keepServer){const j=await syncFetch(-1);if(j.env){const st=syncSt();st.dirty=false;syncSave(st);await syncApply(j.env,j.rev)}}
+  if(keepServer){if(ghOn()){const cur=await ghGet(DB.settings.gh.token);if(cur){const st=syncSt();st.dirty=false;syncSave(st);await syncApply(cur.data.env,cur.sha)}return}
+    const j=await syncFetch(-1);if(j.env){const st=syncSt();st.dirty=false;syncSave(st);await syncApply(j.env,j.rev)}}
   else await syncPush(true);
 }
 function askPassword(title,desc){return new Promise(res=>{
@@ -1198,6 +1206,89 @@ function askPassword(title,desc){return new Promise(res=>{
   document.body.appendChild(root);const inp=root.querySelector("input");setTimeout(()=>inp.focus(),30);
   root.querySelector("form").onsubmit=e=>{e.preventDefault();root.remove();res(inp.value)};root.querySelector("button[type=button]").onclick=()=>{root.remove();res(null)};
 })}
+/* ---------- GitHub 저장소 동기화 ----------
+   이 사이트 저장소의 'vault' 가지에 vault.json(암호화된 관리대장) 하나를 둔다.
+   읽기는 누구나(암호문), 쓰기는 GitHub 토큰(관리대장 자료 안에 암호화되어 함께 보관)으로. */
+const GH=(()=>{const m=/^([\w-]+)\.github\.io$/.exec(location.hostname),r=location.pathname.split("/")[1];
+  return {owner:m?m[1]:"pable136-blip",repo:m&&r?r:"cheonan-partners",branch:"vault",path:"vault.json"}})();
+const ghApi=()=>`https://api.github.com/repos/${GH.owner}/${GH.repo}/contents/${GH.path}`;
+function ghHeaders(token){return {Accept:"application/vnd.github+json",...(token?{Authorization:"Bearer "+token}:{})}}
+function ghErr(r){return new Error(r.status===401?"GitHub 토큰이 만료되었거나 맞지 않습니다(자료관리에서 토큰을 바꿔 주세요)":r.status===403?"GitHub 권한이 없거나 잠시 요청이 너무 많습니다":r.status===404?"저장소를 찾을 수 없습니다":"GitHub 응답 오류 "+r.status)}
+async function ghGet(token){
+  const r=await fetch(ghApi()+"?ref="+GH.branch,{cache:"no-store",headers:ghHeaders(token)});
+  if(r.status===404)return null;if(!r.ok)throw ghErr(r);
+  const j=await r.json();let txt;
+  if(j.content&&j.encoding==="base64")txt=td.decode(unb64(j.content.replace(/\s/g,"")));
+  else{const r2=await fetch(ghApi()+"?ref="+GH.branch,{cache:"no-store",headers:{...ghHeaders(token),Accept:"application/vnd.github.raw"}});if(!r2.ok)throw ghErr(r2);txt=await r2.text()}
+  return {sha:j.sha,data:JSON.parse(txt)};
+}
+async function ghPut(token,env,sha){
+  const body={message:"넥스트 스테이지 자료 저장 "+new Date().toISOString(),branch:GH.branch,content:b64(te.encode(JSON.stringify({format:"cxp-vault",v:1,at:new Date().toISOString(),env}))),...(sha?{sha}:{})};
+  const r=await fetch(ghApi(),{method:"PUT",headers:{...ghHeaders(token),"Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(r.status===409||r.status===422){const e=new Error("conflict");e.conflict=true;throw e}
+  if(!r.ok)throw ghErr(r);return (await r.json()).content.sha;
+}
+async function ghPush(force){
+  if(syncBusy)return;const token=DB&&DB.settings.gh&&DB.settings.gh.token;if(!token)return;syncBusy=true;let conflict=false;
+  try{const st=syncSt();if(!force&&!st.dirty)return;clearTimeout(saveTimer);await persist();const env=localEnv();if(!env)return;
+    let sha=st.base;if(force){const cur=await ghGet(token);sha=cur?cur.sha:undefined}
+    try{st.base=await ghPut(token,env,sha);st.dirty=false;st.last=new Date().toISOString();syncSave(st);setSync("🔄 동기화됨 "+new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"}))}
+    catch(e){if(e.conflict)conflict=true;else throw e}
+  }finally{syncBusy=false}
+  if(conflict)await syncConflict();
+}
+async function ghPull(manual){
+  if(syncBusy||syncPaused)return;syncBusy=true;let conflict=false;
+  try{const st=syncSt();const cur=await ghGet(DB.settings.gh.token);
+    if(cur&&cur.sha!==st.base){if(st.dirty)conflict=true;else await syncApply(cur.data.env,cur.sha)}
+    else{setSync("🔄 동기화됨 "+new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"}));if(manual)toast("이미 최신 자료입니다")}
+  }finally{syncBusy=false}
+  if(conflict)await syncConflict();
+}
+async function ghEnable(){
+  if(!KEY){alert("동기화는 암호를 설정한 관리대장에서만 쓸 수 있습니다.");return}
+  const token=(document.getElementById("ghToken")?.value||"").trim();
+  if(!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(token)){alert("GitHub에서 만든 토큰(github_pat_로 시작)을 그대로 붙여 넣으세요.");return}
+  try{const cur=await ghGet(token);
+    if(cur&&!confirm("GitHub에 이미 저장된 자료가 있습니다(다른 PC에서 올린 것).\n\n[확인] 이 PC 자료로 덮어쓰고 동기화 시작\n[취소] 그만두기(그 자료를 쓰려면 이 PC를 초기화한 뒤 사이트를 다시 여세요)"))return;
+    DB.settings.gh={on:true,token};syncApplying=true;try{await persist()}finally{syncApplying=false}
+    const env=localEnv();const sha=await ghPut(token,env,cur?cur.sha:undefined);
+    syncSave({base:sha,dirty:false,last:new Date().toISOString()});syncStart();render();toast("GitHub 동기화를 켰습니다. 다른 PC에서는 사이트를 열고 관리대장 암호만 넣으면 됩니다.");
+  }catch(e){delete DB.settings.gh;persist();alert("연결하지 못했습니다: "+e.message+"\n\n토큰 권한이 'cheonan-partners 저장소 · Contents: Read and write'인지 확인하세요.");render()}
+}
+function ghCardHTML(){
+  const g=DB.settings.gh,st=syncSt();
+  if(g&&g.on)return `<div class="card" style="grid-column:1/-1"><h3>여러 PC 동기화 (GitHub) <span class="chip grn">켜짐</span></h3>
+    <p class="small">다른 PC에서는 <b>사이트 주소를 열고 관리대장 암호만 넣으면</b> 같은 자료가 열립니다. 자료는 암호로 잠긴 채 저장소의 <code>vault</code> 가지에 저장됩니다.</p>
+    <p class="small">마지막 동기화: ${st.last?new Date(st.last).toLocaleString("ko-KR"):"-"}${st.dirty?" · <b>올리지 않은 변경 있음</b>":""} · 변경 4초 뒤 자동 저장, 2분마다 자동 가져오기</p>
+    <div class="row"><button class="btn pri" data-act="syncNow">지금 동기화</button><button class="btn" data-act="ghChangeToken">토큰 바꾸기</button><button class="btn danger" data-act="ghOff">동기화 끄기</button></div>
+    <p class="small muted" style="margin:8px 0 0">아카이브 사진·영상 파일은 용량 때문에 동기화하지 않습니다(목록·설명만). 암호는 12자 이상을 권장합니다.</p></div>`;
+  return `<div class="card" style="grid-column:1/-1"><h3>여러 PC 동기화 (GitHub) <span class="chip">꺼짐</span></h3>
+    <p class="small">한 번 연결해 두면, 다른 PC에서는 <b>사이트 주소를 열고 관리대장 암호만 넣으면</b> 같은 자료를 볼 수 있습니다. Google 계정은 필요 없습니다. 자료는 <b>암호로 잠긴 채</b> 이 사이트 저장소에 저장되어, 암호를 모르면 알아볼 수 없습니다.</p>
+    <details class="morefields"><summary>토큰 만드는 법 <small>GitHub 웹에서 1분</small></summary>
+    <ol class="small" style="padding-left:20px;line-height:1.9;margin:8px 0">
+      <li>https://github.com/settings/personal-access-tokens/new 를 엽니다(GitHub 로그인).</li>
+      <li><b>Token name</b>: 넥스트 스테이지 · <b>Expiration</b>: 1년(만료되면 여기서 토큰만 바꾸면 됩니다)</li>
+      <li><b>Repository access</b>: <b>Only select repositories</b> → <b>cheonan-partners</b> 하나만 선택</li>
+      <li><b>Permissions → Repository permissions → Contents</b>: <b>Read and write</b> (나머지는 그대로)</li>
+      <li>맨 아래 <b>Generate token</b> → 나온 <code>github_pat_…</code> 토큰을 복사해 아래 칸에 붙여 넣습니다. 토큰은 이 화면 밖으로 옮겨 적지 마세요.</li></ol></details>
+    <div class="row" style="margin-top:10px"><input type="password" id="ghToken" placeholder="github_pat_… 토큰 붙여 넣기" style="flex:1;min-width:240px" autocomplete="off"><button class="btn pri" data-act="ghEnable">연결하고 동기화 시작</button></div>
+    <p class="small muted" style="margin:8px 0 0">반드시 <b>자료가 있는 PC</b>에서 연결하세요. 토큰은 관리대장 자료 안에 암호화되어 보관됩니다.</p></div>`;
+}
+/* 처음 화면: 저장소에 자료가 있으면 암호만으로 불러오기 */
+async function ghOffer(){
+  let cur=null;try{cur=await ghGet(null)}catch(e){return}if(!cur||!cur.data||!cur.data.env)return;
+  const box=document.querySelector(".lock .box");if(!box||document.getElementById("ghLoad"))return;
+  box.insertAdjacentHTML("afterbegin",`<form id="ghLoad" class="gh-offer"><h2>저장된 자료가 있습니다</h2><p class="small">다른 PC에서 저장한 넥스트 스테이지 자료입니다(${h(new Date(cur.data.at).toLocaleString("ko-KR"))} 저장). <b>관리대장 암호</b>를 넣으면 이 PC에서 바로 열립니다.</p>
+    <div class="f"><label>관리대장 암호</label><input type="password" id="ghpw" autocomplete="current-password"></div><div class="err" id="gherr"></div>
+    <button class="btn pri" style="width:100%">자료 불러오기</button><p class="small muted" style="text-align:center;margin:14px 0 4px">─ 또는 새로 시작 ─</p></form>`);
+  document.getElementById("ghpw").focus();
+  document.getElementById("ghLoad").onsubmit=async e=>{e.preventDefault();const err=document.getElementById("gherr");err.textContent="여는 중…";
+    try{const fresh=await ghGet(null)||cur;const d=await decryptObj(fresh.data.env,document.getElementById("ghpw").value);
+      DB=migrate(d.obj);KEY=d.key;SALT=unb64(fresh.data.env.salt);syncSave({base:fresh.sha,dirty:false,last:new Date().toISOString()});
+      syncApplying=true;try{await persist()}finally{syncApplying=false}start();toast("저장된 자료를 불러왔습니다. 이제 이 PC도 자동으로 동기화됩니다.");
+    }catch(ex){err.textContent="암호가 맞지 않습니다."}};
+}
 function syncCode(){const ib=inbox();return "NS1-"+btoa(unescape(encodeURIComponent(JSON.stringify({u:ib.url,t:ib.token}))))}
 function parseSyncCode(c){try{const j=JSON.parse(decodeURIComponent(escape(atob(String(c).trim().replace(/^NS1-/,"")))));if(/^https:\/\/script\.google\.com\//.test(j.u)&&j.t)return j}catch(e){}return null}
 async function syncEnable(){
@@ -1318,7 +1409,7 @@ async function changePw(){
   if(a===""){if(KEY&&confirm("암호를 해제하면 데이터가 암호화되지 않은 채 저장됩니다. 계속할까요?")){KEY=null;SALT=null;await persist();start()}return}
   if(a.length<8){alert("8자 이상으로 정해 주세요.");return}
   if(prompt("한 번 더 입력하세요")!==a){alert("두 암호가 다릅니다.");return}
-  SALT=crypto.getRandomValues(new Uint8Array(16));KEY=await deriveKey(a,SALT);await persist();start();toast("암호를 설정했습니다. 이전 백업 파일은 이전 암호로 열립니다.");
+  SALT=crypto.getRandomValues(new Uint8Array(16));KEY=await deriveKey(a,SALT);await persist();if(syncOn()){const st=syncSt();st.dirty=true;syncSave(st)}start();toast("암호를 설정했습니다. 이전 백업 파일은 이전 암호로 열립니다.");
 }
 
 /* ===================== 이벤트 ===================== */
@@ -1354,6 +1445,9 @@ const ACTIONS={
   publicSummary:()=>publicSummary(),
   changePw:()=>changePw(),
   syncEnable:()=>syncEnable(),
+  ghEnable:()=>ghEnable(),
+  ghChangeToken:async()=>{const t=prompt("새 GitHub 토큰(github_pat_…)을 붙여 넣으세요");if(!t)return;try{await ghGet(t.trim());DB.settings.gh.token=t.trim();commit();toast("토큰을 바꿨습니다")}catch(e){alert("토큰을 확인하지 못했습니다: "+e.message)}},
+  ghOff:async()=>{if(!confirm("모든 PC에서 GitHub 동기화를 끕니다(각 PC의 자료는 그대로 남습니다)."))return;DB.settings.gh.on=false;try{await ghPush(true)}catch(e){}syncStart();render()},
   syncNow:async()=>{try{await syncPull(true);if(syncSt().dirty)await syncPush();render()}catch(e){alert("동기화 실패: "+e.message)}},
   syncCopyCode:()=>copy(syncCode(),"다른 PC 연결 코드를 복사했습니다. 다른 PC의 첫 화면에서 ‘다른 PC 자료 불러오기’에 붙여 넣으세요"),
   syncOff:async()=>{if(!confirm("이 PC를 포함한 모든 PC에서 동기화를 끕니다(각 PC의 자료는 그대로 남습니다)."))return;DB.settings.syncOn=false;try{await syncPush(true,true)}catch(e){}syncStart();render()},
