@@ -435,12 +435,12 @@ function commit(){DB.updatedAt=new Date().toISOString();markDirty();render()}
 function boot(){
   let enc=null,plain=null;
   try{enc=localStorage.getItem(STORE_ENC);plain=localStorage.getItem(STORE_PLAIN)}catch(e){}
-  if(enc){showUnlock(JSON.parse(enc))}
+  if(enc){const env=JSON.parse(enc);syncSt().base?showUnlock(env):startFresh(env)}
   else if(plain){DB=migrate(JSON.parse(plain));start(true)}
   else startFresh();
 }
 function lockShell(inner){document.getElementById("lockRoot").innerHTML=`<div class="lock"><div class="box">${inner}</div></div>`}
-function showUnlock(env){
+function showUnlock(env,noOffer){
   lockShell(`<h2>🔒 잠겨 있습니다</h2><p class="muted small">기업 정보를 보려면 관리대장 암호를 입력하세요.</p>
   <form id="unlockForm"><div class="f"><label>암호</label><input type="password" id="pw" autocomplete="current-password" autofocus></div>
   <div class="err" id="err"></div><button class="btn pri" style="width:100%">열기</button></form>
@@ -449,7 +449,7 @@ function showUnlock(env){
     document.getElementById("err").textContent="확인 중…";
     try{const r=await decryptObj(env,pw);DB=migrate(r.obj);KEY=r.key;SALT=unb64(env.salt);start(true)}
     catch(err){document.getElementById("err").textContent="암호가 맞지 않습니다."}};
-  ghOffer("lock");
+  if(!noOffer)ghOffer("lock");
 }
 function showSetup(noOffer){
   lockShell(`<h2>넥스트 스테이지 시작</h2>
@@ -467,22 +467,26 @@ function showSetup(noOffer){
   if(!noOffer)ghOffer();
 }
 /* 이 PC에 자료가 없을 때: GitHub에 공용 자료가 있으면 바로 '잠겨 있습니다' 화면(공용 암호로 열기) */
-async function startFresh(){
+async function startFresh(localEnv){
   lockShell(`<h2>🔒 잠겨 있습니다</h2><p class="muted small">저장된 자료를 확인하는 중…</p>`);
   let cur=null,failed=false;
   try{cur=await Promise.race([ghGet(null),new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),8000))])}catch(e){failed=true}
-  if(cur&&cur.data&&cur.data.env)return showVaultUnlock(cur);
+  if(cur&&cur.data&&cur.data.env)return showVaultUnlock(cur,localEnv);
+  if(localEnv)return showUnlock(localEnv);
   showSetup(true);
   if(failed){const box=document.querySelector(".lock .box");box&&box.insertAdjacentHTML("afterbegin",`<div id="ghFail" class="notice" style="margin:0 0 18px">다른 PC에 저장된 공용 자료를 확인하지 못했습니다.<br><span class="small">이 PC의 네트워크에서 GitHub(api.github.com) 접속이 막혀 있을 수 있습니다. 휴대폰이나 다른 네트워크에서 열어 보세요.</span><br><button class="btn sm" data-act="ghRetryFresh" style="margin-top:8px">다시 시도</button></div>`)}
 }
-function showVaultUnlock(cur){
+let vaultLocal=null;
+function showVaultUnlock(cur,localEnv){
   lockShell(`<h2>🔒 잠겨 있습니다</h2><p class="muted small">기업 정보를 보려면 관리대장 암호를 입력하세요.</p>
   <form id="vaultForm"><div class="f"><label>암호</label><input type="password" id="vpw" autocomplete="current-password" autofocus></div>
   <div class="err" id="verr"></div><button class="btn pri" style="width:100%">열기</button></form>
-  <p class="small muted" style="margin-top:16px">다른 PC에서 저장한 공용 자료(${h(new Date(cur.data.at).toLocaleString("ko-KR"))} 저장)를 엽니다. 이 PC에서만 따로 쓰려면 <button class="btn link" data-act="freshSetup">이 PC에서 새로 시작</button></p>`);
+  <p class="small muted" style="margin-top:16px">다른 PC에서 저장한 공용 자료(${h(new Date(cur.data.at).toLocaleString("ko-KR"))} 저장)를 엽니다. ${localEnv?`이 PC에만 따로 저장해 둔 예전 자료를 열려면 <button class="btn link" data-act="openLocal">이 PC 자료 열기</button>`:`이 PC에서만 따로 쓰려면 <button class="btn link" data-act="freshSetup">이 PC에서 새로 시작</button>`}</p>`);
+  vaultLocal=localEnv||null;
   setTimeout(()=>document.getElementById("vpw")?.focus(),30);
   document.getElementById("vaultForm").onsubmit=async e=>{e.preventDefault();const err=document.getElementById("verr");err.textContent="확인 중…";
     try{const fresh=await ghGet(null).catch(()=>null)||cur;const d=await decryptObj(fresh.data.env,document.getElementById("vpw").value);
+      if(localEnv){try{localStorage.setItem(SYNC_PREV,JSON.stringify(localEnv))}catch(e){}}   // 이 PC에 따로 있던 자료는 복구용으로 보관
       DB=migrate(d.obj);KEY=d.key;SALT=unb64(fresh.data.env.salt);syncSave({base:fresh.sha,dirty:false,last:new Date().toISOString()});
       syncApplying=true;try{await persist()}finally{syncApplying=false}start(true);
     }catch(ex){err.textContent="암호가 맞지 않습니다."}};
@@ -1476,7 +1480,8 @@ const ACTIONS={
   syncOff:async()=>{if(!confirm("이 PC를 포함한 모든 PC에서 동기화를 끕니다(각 PC의 자료는 그대로 남습니다)."))return;DB.settings.syncOn=false;try{await syncPush(true,true)}catch(e){}syncStart();render()},
   syncFromOther:()=>syncFromOtherPC(),
   syncFromGoogle:()=>syncFromOtherPC(true),
-  ghRetryFresh:()=>startFresh(),
+  ghRetryFresh:()=>startFresh(vaultLocal),
+  openLocal:()=>{if(!vaultLocal)return;if(confirm("공용 자료가 아니라 이 PC에만 따로 저장된 자료를 엽니다. 다른 PC와 공유되지 않습니다. 계속할까요?")){showUnlock(vaultLocal,true)}},
   freshSetup:()=>{if(confirm("공용 자료를 쓰지 않고 이 PC에서만 따로 새로 시작할까요? (다른 PC와 자료가 공유되지 않습니다)"))showSetup(true)},
   ghRetry:d=>{document.getElementById("ghFail")?.remove();ghOffer(d.m)},
   backToSetup:()=>showSetup(),
